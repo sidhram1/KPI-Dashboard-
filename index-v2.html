@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Lakeshore Mall Hyderabad — Store KPIs Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    .safe-top { padding-top: max(12px, env(safe-area-inset-top)); }
+    .safe-bottom { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+    .content-pad-bottom { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200 min-h-screen">
+
+  <!-- Desktop Top Bar -->
+  <div class="hidden md:flex items-center justify-between max-w-6xl mx-auto px-4 py-3">
+    <div class="flex items-center gap-2">
+      <span class="font-bold text-sm tracking-tight">Lakeshore Mall Hyderabad</span>
+      <span class="text-xs text-slate-500 dark:text-slate-400">· Store KPI Dashboard</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="toggleTheme()" id="btnTheme" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5"></button>
+      <label class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white cursor-pointer hover:bg-emerald-700">Upload Excel
+        <input type="file" accept=".xlsx,.xls" class="hidden" onchange="handleExcelUpload(event)" />
+      </label>
+      <button onclick="openOneDriveModal()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-sky-600 text-white hover:bg-sky-700">OneDrive</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs px-4 py-2 rounded-full shadow-lg whitespace-nowrap"></div>
+
+  <!-- App Container -->
+  <div class="w-full md:max-w-6xl md:mx-auto md:rounded-2xl md:border md:border-slate-200 md:dark:border-slate-800 md:shadow-lg bg-slate-50 dark:bg-slate-900 min-h-screen md:min-h-[820px] md:overflow-hidden">
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-30 safe-top pb-3 px-4 bg-indigo-700 dark:bg-indigo-950 text-white flex items-center justify-between shadow-sm">
+      <div>
+        <h1 class="font-bold text-sm leading-tight">Lakeshore Mall Hyderabad</h1>
+        <p id="hdrDate" class="text-[11px] text-indigo-200">23 Dec 2026 (Wed) · Day 23/31</p>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button onclick="toggleTheme()" id="btnThemeMob" class="md:hidden p-1.5 rounded-lg bg-white/15 active:bg-white/25" aria-label="Toggle theme"></button>
+        <button onclick="openOneDriveModal()" class="md:hidden px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-sky-500 text-white active:bg-sky-600">OneDrive</button>
+        <label class="px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-emerald-500 text-white cursor-pointer active:bg-emerald-600">+ XLSX
+          <input type="file" accept=".xlsx,.xls" class="hidden" onchange="handleExcelUpload(event)" />
+        </label>
+      </div>
+    </header>
+
+    <main id="content" class="p-3 space-y-3 content-pad-bottom"></main>
+  </div>
+
+  <!-- Fixed Bottom Nav with Crisp Matching SVG Icons -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 safe-bottom bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 text-[10px] font-medium md:max-w-6xl md:mx-auto">
+    <button onclick="switchTab('dashboard')" data-tab="dashboard" class="tab-btn pt-2 pb-1 flex flex-col items-center gap-1 text-indigo-600 dark:text-indigo-400 font-bold">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+      <span>Dashboard</span>
+    </button>
+    <button onclick="switchTab('divmix')" data-tab="divmix" class="tab-btn pt-2 pb-1 flex flex-col items-center gap-1 text-slate-500">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+      <span>Div & Mix</span>
+    </button>
+    <button onclick="switchTab('stock')" data-tab="stock" class="tab-btn pt-2 pb-1 flex flex-col items-center gap-1 text-slate-500">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+      <span>Stock</span>
+    </button>
+    <button onclick="switchTab('staff')" data-tab="staff" class="tab-btn pt-2 pb-1 flex flex-col items-center gap-1 text-slate-500">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Team</span>
+    </button>
+    <button onclick="switchTab('compete')" data-tab="compete" class="tab-btn pt-2 pb-1 flex flex-col items-center gap-1 text-slate-500">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+      <span>Compete</span>
+    </button>
+  </nav>
+
+  <!-- OneDrive Modal -->
+  <div id="odModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full p-5 space-y-3 shadow-xl">
+      <h2 class="font-bold text-sm">Sync from OneDrive / SharePoint</h2>
+      <p class="text-xs text-slate-500 dark:text-slate-300">Paste a direct download link for your <code>.xlsx</code> workbook. If browser CORS blocks it, download the file to your device and use <b>+ XLSX / Upload Excel</b>.</p>
+      <input id="odUrl" type="url" placeholder="https://1drv.ms/..." class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeOneDriveModal()" class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-600">Cancel</button>
+        <button onclick="syncOneDrive()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-sky-600 text-white">Sync File</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let DATA = {"reportDate": "23 Dec 2026 (Wed)", "dayOfMonth": "23 / 31", "daysLeft": 8, "kpis": {"mtdSales": 3521510.2, "monthTarget": 5800000, "mtdTarget": 4303225.8, "trending": 4746383.3, "balance": 2278489.8, "reqPerDay": 284811, "req90PerDay": 212311, "avgPerDay": 153109, "daySale": 165959, "dayTarget": 187097, "atv": 7414, "upt": 1.62, "conv": 6.39, "asp": 4585, "bills": 475, "qty": 768, "walkins": 7429, "fwQty": 510, "fupt": 1.07, "sfr": 39.6, "afr": 11.0, "sohQty": 6856, "sohVal": 42716956, "stQty": 11.2, "coverQty": 6.6}, "periods": {"DAY": {"target": 187097, "sales": 165959, "ach": 88.7, "bills": 23, "qty": 36, "walkins": 306, "conv": 7.52, "atv": 7216, "asp": 4610, "upt": 1.57, "fwQty": 23, "fupt": 1.0, "sfr": 47.8, "afr": 8.7}, "WTD": {"target": 561290, "sales": 435281, "ach": 77.6, "bills": 68, "qty": 93, "walkins": 783, "conv": 8.68, "atv": 6401, "asp": 4680, "upt": 1.37, "fwQty": 67, "fupt": 0.99, "sfr": 35.8, "afr": 3.0}, "MTD": {"target": 4303226, "sales": 3521510, "ach": 81.8, "bills": 475, "qty": 768, "walkins": 7429, "conv": 6.39, "atv": 7414, "asp": 4585, "upt": 1.62, "fwQty": 510, "fupt": 1.07, "sfr": 39.6, "afr": 11.0}}, "weekly": [{"week": "W1 (1-7)", "target": 1309677, "achieved": 981336, "ach": 74.9}, {"week": "W2 (8-14)", "target": 1309677, "achieved": 1146382, "ach": 87.5}, {"week": "W3 (15-21)", "target": 1309677, "achieved": 1117877, "ach": 85.4}, {"week": "W4 (22-28)", "target": 1309677, "achieved": 275915, "ach": 21.1}, {"week": "W5 (29-31)", "target": 561290, "achieved": 0, "ach": 0.0}], "l2l": [{"kpi": "Sales \u20b9", "mtd": 3521510.2, "lm": 2962194.2, "momPct": 18.9, "ly": 2003515.0, "l2lPct": 75.8, "wtd": 435281.0, "lw": 275096.0, "wowPct": 58.2, "day": 165959.0, "dayLw": 116653.0, "dayVsLwPct": 42.3}, {"kpi": "Bills", "mtd": 475.0, "lm": 390.0, "momPct": 21.8, "ly": 266.0, "l2lPct": 78.6, "wtd": 68.0, "lw": 38.0, "wowPct": 78.9, "day": 23.0, "dayLw": 13.0, "dayVsLwPct": 76.9}, {"kpi": "Qty", "mtd": 768.0, "lm": 663.0, "momPct": 15.8, "ly": 475.0, "l2lPct": 61.7, "wtd": 93.0, "lw": 73.0, "wowPct": 27.4, "day": 36.0, "dayLw": 29.0, "dayVsLwPct": 24.1}, {"kpi": "Walk-ins", "mtd": 7429.0, "lm": 6397.0, "momPct": 16.1, "ly": 2945.0, "l2lPct": 152.3, "wtd": 783.0, "lw": 704.0, "wowPct": 11.2, "day": 306.0, "dayLw": 244.0, "dayVsLwPct": 25.4}, {"kpi": "Conversion %", "mtd": 0.06, "lm": 0.06, "momPct": 4.9, "ly": 0.09, "l2lPct": -29.2, "wtd": 0.09, "lw": 0.05, "wowPct": 60.9, "day": 0.08, "dayLw": 0.05, "dayVsLwPct": 41.1}, {"kpi": "ATV \u20b9", "mtd": 7413.71, "lm": 7595.37, "momPct": -2.4, "ly": 7532.01, "l2lPct": -1.6, "wtd": 6401.19, "lw": 7239.37, "wowPct": -11.6, "day": 7215.61, "dayLw": 8973.31, "dayVsLwPct": -19.6}, {"kpi": "ASP \u20b9", "mtd": 4585.3, "lm": 4467.86, "momPct": 2.6, "ly": 4217.93, "l2lPct": 8.7, "wtd": 4680.44, "lw": 3768.44, "wowPct": 24.2, "day": 4609.97, "dayLw": 4022.52, "dayVsLwPct": 14.6}, {"kpi": "UPT", "mtd": 1.62, "lm": 1.7, "momPct": -4.9, "ly": 1.79, "l2lPct": -9.5, "wtd": 1.37, "lw": 1.92, "wowPct": -28.8, "day": 1.57, "dayLw": 2.23, "dayVsLwPct": -29.8}, {"kpi": "Footwear qty", "mtd": 510.0, "lm": 416.0, "momPct": 22.6, "ly": 286.0, "l2lPct": 78.3, "wtd": 67.0, "lw": 42.0, "wowPct": 59.5, "day": 23.0, "dayLw": 17.0, "dayVsLwPct": 35.3}, {"kpi": "FUPT", "mtd": 1.07, "lm": 1.07, "momPct": 0.7, "ly": 1.08, "l2lPct": -0.1, "wtd": 0.99, "lw": 1.11, "wowPct": -10.9, "day": 1.0, "dayLw": 1.31, "dayVsLwPct": -23.5}, {"kpi": "SFR (socks \u00f7 FW)", "mtd": 0.4, "lm": 0.46, "momPct": -13.7, "ly": 0.58, "l2lPct": -31.8, "wtd": 0.36, "lw": 0.52, "wowPct": -31.6, "day": 0.48, "dayLw": 0.59, "dayVsLwPct": -18.7}, {"kpi": "AFR (apparel \u00f7 FW)", "mtd": 0.11, "lm": 0.13, "momPct": -18.4, "ly": 0.08, "l2lPct": 42.7, "wtd": 0.03, "lw": 0.21, "wowPct": -86.1, "day": 0.09, "dayLw": 0.12, "dayVsLwPct": -26.1}], "divisions": [{"name": "Footwear", "mtdQty": 510, "mtdVal": 3300419, "salePct": 93.7, "sohQty": 5307, "sohVal": 40219993, "stockPct": 94.2, "stQty": 9.6, "coverQty": 7.7, "asp": 6471, "status": "High"}, {"name": "Accessories", "mtdQty": 202, "mtdVal": 125382, "salePct": 3.6, "sohQty": 843, "sohVal": 646957, "stockPct": 1.5, "stQty": 24.0, "coverQty": 3.1, "asp": 621, "status": "Healthy"}, {"name": "Apparel", "mtdQty": 56, "mtdVal": 95701, "salePct": 2.7, "sohQty": 706, "sohVal": 1850006, "stockPct": 4.3, "stQty": 7.9, "coverQty": 9.4, "asp": 1709, "status": "High"}], "genders": [{"name": "Mens", "mtdQty": 369, "mtdVal": 1945849, "salePct": 55.3, "sohQty": 3387, "stockPct": 56.5, "stQty": 10.9, "coverQty": 6.8, "asp": 5273}, {"name": "Womens", "mtdQty": 298, "mtdVal": 1369173, "salePct": 38.9, "sohQty": 2666, "stockPct": 37.9, "stQty": 11.2, "coverQty": 6.6, "asp": 4595}, {"name": "Kids", "mtdQty": 50, "mtdVal": 172421, "salePct": 4.9, "sohQty": 467, "stockPct": 4.8, "stQty": 10.7, "coverQty": 6.9, "asp": 3448}, {"name": "Unisex", "mtdQty": 51, "mtdVal": 34059, "salePct": 1.0, "sohQty": 336, "stockPct": 0.8, "stQty": 15.2, "coverQty": 4.9, "asp": 668}], "subcats": [{"name": "SHOE", "div": "Footwear", "qty": 409, "val": 2811278, "pct": 79.8, "sohQty": 4102, "st": 10.0, "cover": 7.4, "top": "Mens"}, {"name": "SLIPPER", "div": "Footwear", "qty": 55, "val": 269946, "pct": 7.7, "sohQty": 544, "st": 10.1, "cover": 7.3, "top": "Mens"}, {"name": "SANDAL", "div": "Footwear", "qty": 27, "val": 131125, "pct": 3.7, "sohQty": 456, "st": 5.9, "cover": 12.5, "top": "Womens"}, {"name": "SOCKS", "div": "Accessories", "qty": 199, "val": 120777, "pct": 3.4, "sohQty": 764, "st": 26.0, "cover": 2.8, "top": "Mens"}, {"name": "SLIDE", "div": "Footwear", "qty": 19, "val": 88081, "pct": 2.5, "sohQty": 204, "st": 9.3, "cover": 8.0, "top": "Womens"}, {"name": "PANTS", "div": "Apparel", "qty": 21, "val": 46316, "pct": 1.3, "sohQty": 175, "st": 12.0, "cover": 6.2, "top": "Womens"}, {"name": "T-SHIRTS", "div": "Apparel", "qty": 24, "val": 27895, "pct": 0.8, "sohQty": 239, "st": 10.0, "cover": 7.4, "top": "Womens"}, {"name": "POLO", "div": "Apparel", "qty": 6, "val": 10260, "pct": 0.3, "sohQty": 83, "st": 7.2, "cover": 10.3, "top": "Mens"}, {"name": "JACKETS", "div": "Apparel", "qty": 2, "val": 5999, "pct": 0.2, "sohQty": 24, "st": 8.3, "cover": 8.9, "top": "Womens"}, {"name": "HAT", "div": "Accessories", "qty": 2, "val": 3531, "pct": 0.1, "sohQty": 27, "st": 7.4, "cover": 10.0, "top": "Unisex"}], "depts": [{"name": "Performance", "qty": 325, "val": 1850367, "pct": 52.5, "st": 10.4, "cover": 7.1, "top": "Mens"}, {"name": "Sports", "qty": 111, "val": 631689, "pct": 17.9, "st": 10.7, "cover": 6.9, "top": "Mens"}, {"name": "Street", "qty": 23, "val": 163579, "pct": 4.6, "st": 9.9, "cover": 7.5, "top": "Mens"}, {"name": "Casual", "qty": 73, "val": 128768, "pct": 3.7, "st": 18.6, "cover": 4.0, "top": "Kids"}, {"name": "Outdoor", "qty": 18, "val": 100785, "pct": 2.9, "st": 8.7, "cover": 8.6, "top": "Mens"}, {"name": "Lifestyle", "qty": 101, "val": 92264, "pct": 2.6, "st": 17.1, "cover": 4.3, "top": "Mens"}, {"name": "Sports Active", "qty": 16, "val": 85788, "pct": 2.4, "st": 13.8, "cover": 5.4, "top": "Womens"}, {"name": "Sport Comfort", "qty": 20, "val": 76180, "pct": 2.2, "st": 14.2, "cover": 5.2, "top": "Womens"}], "stock": {"total60dSale": 7469316.0, "totalCloseSoh": 15510, "totalCloseVal": 41171761.0, "stockoutFast": 30, "fast": {"count": 63, "saleQty": 296, "netSale": 1091006.0, "saleShare": 14.6, "closeSoh": 47, "closeVal": 245603.0, "sohShare": 0.6}, "slow": {"count": 978, "saleQty": 2282, "netSale": 6378311.0, "saleShare": 85.4, "closeSoh": 15463, "closeVal": 40926158.0, "sohShare": 99.4}, "noStock": {"count": 887}, "fastArticles": [{"article": "140871-BRN", "mrp": 6999, "dept": "Performance", "div": "Footwear", "cat1": "SLIDE", "closeSoh": 1, "saleQty": 12, "netSale": 80926.0, "contrib": 1.08, "coverDays": 5.0, "movement": "FAST", "status": "IN STOCK", "closeVal": 6999.0, "stPct": 85.7}, {"article": "204866-RDBR", "mrp": 8999, "dept": "MENS USA", "div": "Footwear", "cat1": "SHOE", "closeSoh": 2, "saleQty": 8, "netSale": 64992.0, "contrib": 0.87, "coverDays": 15.0, "movement": "FAST", "status": "IN STOCK", "closeVal": 17998.0, "stPct": 50.0}, {"article": "229391-OLV", "mrp": 8499, "dept": "Performance", "div": "Footwear", "cat1": "SANDAL", "closeSoh": 3, "saleQty": 7, "netSale": 59493.0, "contrib": 0.8, "coverDays": 26.0, "movement": "FAST", "status": "IN STOCK", "closeVal": 25497.0, "stPct": 50.0}, {"article": "125156-LTMV", "mrp": 10499, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 1, "saleQty": 5, "netSale": 47246.0, "contrib": 0.63, "coverDays": 12.0, "movement": "FAST", "status": "IN STOCK", "closeVal": 10499.0, "stPct": 41.7}, {"article": "216301-TPE", "mrp": 13499, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 1, "saleQty": 3, "netSale": 40497.0, "contrib": 0.54, "coverDays": 20.0, "movement": "FAST", "status": "IN STOCK", "closeVal": 13499.0, "stPct": 42.9}, {"article": "125594-NTPK", "mrp": 8499, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 1, "saleQty": 5, "netSale": 40495.0, "contrib": 0.54, "coverDays": 12.0, "movement": "FAST", "status": "IN STOCK", "closeVal": 8499.0, "stPct": 45.5}, {"article": "125669-TPE", "mrp": 7499, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 2, "saleQty": 5, "netSale": 37495.0, "contrib": 0.5, "coverDays": 24.0, "movement": "FAST", "status": "IN STOCK", "closeVal": 14998.0, "stPct": 55.6}, {"article": "125087-MVE", "mrp": 11999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 1, "saleQty": 3, "netSale": 35997.0, "contrib": 0.48, "coverDays": 20.0, "movement": "FAST", "status": "IN STOCK", "closeVal": 11999.0, "stPct": 50.0}, {"article": "150564-NVPR", "mrp": 7999, "dept": "Sports", "div": "Footwear", "cat1": "SHOE", "closeSoh": 2, "saleQty": 5, "netSale": 34396.0, "contrib": 0.46, "coverDays": 24.0, "movement": "FAST", "status": "IN STOCK", "closeVal": 15998.0, "stPct": 45.5}, {"article": "125594-BKMV", "mrp": 8499, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 1, "saleQty": 4, "netSale": 33996.0, "contrib": 0.46, "coverDays": 15.0, "movement": "FAST", "status": "IN STOCK", "closeVal": 8499.0, "stPct": 40.0}, {"article": "190385-BLK", "mrp": 8499, "dept": "STREET", "div": "Footwear", "cat1": "SHOE", "closeSoh": 0, "saleQty": 4, "netSale": 33996.0, "contrib": 0.46, "coverDays": 0.0, "movement": "FAST", "status": "STOCKOUT", "closeVal": 0.0, "stPct": 44.4}, {"article": "117685-NAT", "mrp": 5999, "dept": "BOB S", "div": "Footwear", "cat1": "SHOE", "closeSoh": 1, "saleQty": 6, "netSale": 33994.0, "contrib": 0.46, "coverDays": 10.0, "movement": "FAST", "status": "IN STOCK", "closeVal": 5999.0, "stPct": 54.5}, {"article": "217163-SAGE", "mrp": 9999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 0, "saleQty": 3, "netSale": 29997.0, "contrib": 0.4, "coverDays": 0.0, "movement": "FAST", "status": "STOCKOUT", "closeVal": 0.0, "stPct": 50.0}, {"article": "150886-TPGD", "mrp": 6999, "dept": "Sports", "div": "Footwear", "cat1": "SHOE", "closeSoh": 2, "saleQty": 4, "netSale": 27996.0, "contrib": 0.37, "coverDays": 30.0, "movement": "FAST", "status": "IN STOCK", "closeVal": 13998.0, "stPct": 40.0}, {"article": "232784-OLV", "mrp": 7999, "dept": "Sports", "div": "Footwear", "cat1": "SHOE", "closeSoh": 2, "saleQty": 4, "netSale": 27197.0, "contrib": 0.36, "coverDays": 30.0, "movement": "FAST", "status": "IN STOCK", "closeVal": 15998.0, "stPct": 50.0}, {"article": "125087-BLU", "mrp": 11999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 0, "saleQty": 2, "netSale": 23998.0, "contrib": 0.32, "coverDays": 0.0, "movement": "FAST", "status": "STOCKOUT", "closeVal": 0.0, "stPct": 28.6}, {"article": "896418ID-TPE", "mrp": 5999, "dept": "Sports Active", "div": "Footwear", "cat1": "SHOE", "closeSoh": 1, "saleQty": 4, "netSale": 23996.0, "contrib": 0.32, "coverDays": 15.0, "movement": "FAST", "status": "IN STOCK", "closeVal": 5999.0, "stPct": 44.4}, {"article": "117685-RSGD", "mrp": 5999, "dept": "BOB S", "div": "Footwear", "cat1": "SHOE", "closeSoh": 2, "saleQty": 4, "netSale": 22796.0, "contrib": 0.31, "coverDays": 30.0, "movement": "FAST", "status": "IN STOCK", "closeVal": 11998.0, "stPct": 44.4}, {"article": "104371ID-PLUM", "mrp": 6499, "dept": "Sports Active", "div": "Footwear", "cat1": "SHOE", "closeSoh": 0, "saleQty": 4, "netSale": 22097.0, "contrib": 0.3, "coverDays": 0.0, "movement": "FAST", "status": "STOCKOUT", "closeVal": 0.0, "stPct": 50.0}, {"article": "128965-WAQ", "mrp": 10999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 0, "saleQty": 2, "netSale": 21998.0, "contrib": 0.29, "coverDays": 0.0, "movement": "FAST", "status": "STOCKOUT", "closeVal": 0.0, "stPct": 50.0}, {"article": "140498-CRL", "mrp": 6499, "dept": "Performance", "div": "Footwear", "cat1": "SLIPPER", "closeSoh": 1, "saleQty": 3, "netSale": 19497.0, "contrib": 0.26, "coverDays": 20.0, "movement": "FAST", "status": "IN STOCK", "closeVal": 6499.0, "stPct": 37.5}, {"article": "140221-OLV", "mrp": 5999, "dept": "Performance", "div": "Footwear", "cat1": "SLIPPER", "closeSoh": 0, "saleQty": 3, "netSale": 17997.0, "contrib": 0.24, "coverDays": 0.0, "movement": "FAST", "status": "STOCKOUT", "closeVal": 0.0, "stPct": 60.0}, {"article": "118250ID-BBK", "mrp": 5999, "dept": "Bobs", "div": "Footwear", "cat1": "SHOE", "closeSoh": 1, "saleQty": 3, "netSale": 17997.0, "contrib": 0.24, "coverDays": 20.0, "movement": "FAST", "status": "IN STOCK", "closeVal": 5999.0, "stPct": 42.9}, {"article": "Z20165ID-BKOL", "mrp": 799, "dept": "Lifestyle", "div": "Accessories", "cat1": "SOCKS", "closeSoh": 0, "saleQty": 22, "netSale": 17578.0, "contrib": 0.24, "coverDays": 0.0, "movement": "FAST", "status": "STOCKOUT", "closeVal": 0.0, "stPct": 95.7}, {"article": "172210-BKW", "mrp": 16999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 0, "saleQty": 1, "netSale": 16999.0, "contrib": 0.23, "coverDays": 0.0, "movement": "FAST", "status": "STOCKOUT", "closeVal": 0.0, "stPct": 33.3}, {"article": "Z20164ID-WGN", "mrp": 799, "dept": "Lifestyle", "div": "Accessories", "cat1": "SOCKS", "closeSoh": 0, "saleQty": 20, "netSale": 15980.0, "contrib": 0.21, "coverDays": 0.0, "movement": "FAST", "status": "STOCKOUT", "closeVal": 0.0, "stPct": 100.0}, {"article": "400103L-BBLM", "mrp": 4999, "dept": "Casual", "div": "Footwear", "cat1": "SHOE", "closeSoh": 0, "saleQty": 3, "netSale": 14997.0, "contrib": 0.2, "coverDays": 0.0, "movement": "FAST", "status": "STOCKOUT", "closeVal": 0.0, "stPct": 50.0}, {"article": "Z20095ID-NVGW", "mrp": 699, "dept": "Lifestyle", "div": "Accessories", "cat1": "SOCKS", "closeSoh": 1, "saleQty": 20, "netSale": 13980.0, "contrib": 0.19, "coverDays": 3.0, "movement": "FAST", "status": "IN STOCK", "closeVal": 699.0, "stPct": 57.1}, {"article": "172210-PWAQ", "mrp": 16999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 0, "saleQty": 1, "netSale": 13599.0, "contrib": 0.18, "coverDays": 0.0, "movement": "FAST", "status": "STOCKOUT", "closeVal": 0.0, "stPct": 50.0}, {"article": "Z20167ID-LVLP", "mrp": 699, "dept": "Casual", "div": "Accessories", "cat1": "SOCKS", "closeSoh": 2, "saleQty": 19, "netSale": 13281.0, "contrib": 0.18, "coverDays": 6.0, "movement": "FAST", "status": "IN STOCK", "closeVal": 1398.0, "stPct": 100.0}], "slowArticles": [{"article": "220510-GYMT", "mrp": 11999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 29, "saleQty": 0, "netSale": 0.0, "contrib": 0.0, "coverDays": 0.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 347971.0, "stPct": 0.0}, {"article": "216301-BBK", "mrp": 12999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 25, "saleQty": 4, "netSale": 51996.0, "contrib": 0.7, "coverDays": 375.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 324975.0, "stPct": 30.8}, {"article": "229142-NVY", "mrp": 7999, "dept": "Performance", "div": "Footwear", "cat1": "SLIPPER", "closeSoh": 39, "saleQty": 1, "netSale": 6999.0, "contrib": 0.09, "coverDays": 2340.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 311961.0, "stPct": 33.3}, {"article": "216417-BBK", "mrp": 11999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 24, "saleQty": 3, "netSale": 35997.0, "contrib": 0.48, "coverDays": 480.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 287976.0, "stPct": 33.3}, {"article": "246084-GYBK", "mrp": 11999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 24, "saleQty": 0, "netSale": 0.0, "contrib": 0.0, "coverDays": 0.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 287976.0, "stPct": 0.0}, {"article": "172084-PUR", "mrp": 11999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 23, "saleQty": 1, "netSale": 11999.0, "contrib": 0.16, "coverDays": 1380.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 275977.0, "stPct": 5.0}, {"article": "188001-BBK", "mrp": 6999, "dept": "Martha Stewart", "div": "Footwear", "cat1": "SANDAL", "closeSoh": 38, "saleQty": 0, "netSale": 0.0, "contrib": 0.0, "coverDays": 0.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 265962.0, "stPct": 0.0}, {"article": "246200-NVOR", "mrp": 16999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 15, "saleQty": 1, "netSale": 13599.0, "contrib": 0.18, "coverDays": 900.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 254985.0, "stPct": 5.9}, {"article": "216352-WMLT", "mrp": 12999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 18, "saleQty": 4, "netSale": 46796.0, "contrib": 0.63, "coverDays": 270.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 233982.0, "stPct": 20.0}, {"article": "246210-WBMT", "mrp": 17999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 12, "saleQty": 1, "netSale": 17999.0, "contrib": 0.24, "coverDays": 720.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 215988.0, "stPct": 7.1}, {"article": "220674-GYBK", "mrp": 9999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 20, "saleQty": 1, "netSale": 2999.0, "contrib": 0.04, "coverDays": 1200.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 199980.0, "stPct": 6.7}, {"article": "216784-WNV", "mrp": 9999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 20, "saleQty": 0, "netSale": 0.0, "contrib": 0.0, "coverDays": 0.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 199980.0, "stPct": 0.0}, {"article": "246086-NTBL", "mrp": 8999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 22, "saleQty": 0, "netSale": 0.0, "contrib": 0.0, "coverDays": 0.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 197978.0, "stPct": 0.0}, {"article": "220661-BLK", "mrp": 12999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 15, "saleQty": 0, "netSale": 0.0, "contrib": 0.0, "coverDays": 0.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 194985.0, "stPct": 0.0}, {"article": "217196-OLV", "mrp": 13999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 13, "saleQty": 1, "netSale": 13999.0, "contrib": 0.19, "coverDays": 780.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 181987.0, "stPct": 100.0}, {"article": "216777-NVOR", "mrp": 7499, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 24, "saleQty": 0, "netSale": 0.0, "contrib": 0.0, "coverDays": 0.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 179976.0, "stPct": 0.0}, {"article": "220887-SLT", "mrp": 7999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 22, "saleQty": 2, "netSale": 15998.0, "contrib": 0.21, "coverDays": 660.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 175978.0, "stPct": 100.0}, {"article": "125921-BURG", "mrp": 7499, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 23, "saleQty": 0, "netSale": 0.0, "contrib": 0.0, "coverDays": 0.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 172477.0, "stPct": 0.0}, {"article": "216533-WNV", "mrp": 13999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 12, "saleQty": 0, "netSale": 0.0, "contrib": 0.0, "coverDays": 0.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 167988.0, "stPct": 0.0}, {"article": "172084-WMLT", "mrp": 11999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 14, "saleQty": 0, "netSale": 0.0, "contrib": 0.0, "coverDays": 0.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 167986.0, "stPct": 0.0}, {"article": "232619-CHAR", "mrp": 7999, "dept": "Sports", "div": "Footwear", "cat1": "SHOE", "closeSoh": 21, "saleQty": 4, "netSale": 31996.0, "contrib": 0.43, "coverDays": 315.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 167979.0, "stPct": 28.6}, {"article": "233195-WHT", "mrp": 10999, "dept": "Sports", "div": "Footwear", "cat1": "SHOE", "closeSoh": 15, "saleQty": 1, "netSale": 7699.0, "contrib": 0.1, "coverDays": 900.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 164985.0, "stPct": 5.9}, {"article": "141482-BRN", "mrp": 6499, "dept": "Performance", "div": "Footwear", "cat1": "SANDAL", "closeSoh": 25, "saleQty": 0, "netSale": 0.0, "contrib": 0.0, "coverDays": 0.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 162475.0, "stPct": 0.0}, {"article": "188001-TPE", "mrp": 6999, "dept": "Martha Stewart", "div": "Footwear", "cat1": "SANDAL", "closeSoh": 23, "saleQty": 1, "netSale": 6999.0, "contrib": 0.09, "coverDays": 1380.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 160977.0, "stPct": 12.5}, {"article": "217035-BBK", "mrp": 11999, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 13, "saleQty": 3, "netSale": 35997.0, "contrib": 0.48, "coverDays": 260.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 155987.0, "stPct": 100.0}, {"article": "217109-BKW", "mrp": 8499, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 18, "saleQty": 0, "netSale": 0.0, "contrib": 0.0, "coverDays": 0.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 152982.0, "stPct": 0.0}, {"article": "220553-NAT", "mrp": 12499, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 12, "saleQty": 2, "netSale": 24998.0, "contrib": 0.33, "coverDays": 360.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 149988.0, "stPct": 15.4}, {"article": "220565-BBK", "mrp": 12499, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 12, "saleQty": 2, "netSale": 24998.0, "contrib": 0.33, "coverDays": 360.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 149988.0, "stPct": 33.3}, {"article": "220553-NVY", "mrp": 12499, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 12, "saleQty": 5, "netSale": 62495.0, "contrib": 0.84, "coverDays": 144.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 149988.0, "stPct": 26.3}, {"article": "125920-BLPK", "mrp": 7499, "dept": "Performance", "div": "Footwear", "cat1": "SHOE", "closeSoh": 20, "saleQty": 3, "netSale": 16498.0, "contrib": 0.22, "coverDays": 400.0, "movement": "SLOW", "status": "IN STOCK", "closeVal": 149980.0, "stPct": 14.3}]}, "staff": [{"name": "Suresh K", "monthTarget": 1600000.0, "mtdTarget": 1187097.0, "mtdSale": 1373782.0, "ach": 85.9, "daySale": 66386.0, "bills": 169, "qty": 287, "atv": 8129.0, "asp": 4787.0, "upt": 1.7, "fwQty": 186, "fupt": 1.1, "appQty": 23, "afr": 12.4, "accQty": 73, "sfr": 39.2, "share": 39.1, "trending": 1851619.0, "balance": 226218.0}, {"name": "Mickel", "monthTarget": 400000.0, "mtdTarget": 296774.0, "mtdSale": 304078.0, "ach": 76.0, "daySale": 0.0, "bills": 36, "qty": 67, "atv": 8447.0, "asp": 4538.0, "upt": 1.86, "fwQty": 36, "fupt": 1.0, "appQty": 2, "afr": 5.6, "accQty": 24, "sfr": 66.7, "share": 8.6, "trending": 409844.0, "balance": 95922.0}, {"name": "Adil", "monthTarget": 400000.0, "mtdTarget": 296774.0, "mtdSale": 260343.0, "ach": 65.1, "daySale": 0.0, "bills": 32, "qty": 48, "atv": 8136.0, "asp": 5424.0, "upt": 1.5, "fwQty": 35, "fupt": 1.09, "appQty": 4, "afr": 11.4, "accQty": 9, "sfr": 25.7, "share": 7.4, "trending": 350897.0, "balance": 139657.0}, {"name": "Amer", "monthTarget": 1200000.0, "mtdTarget": 890323.0, "mtdSale": 653453.0, "ach": 54.5, "daySale": 40790.0, "bills": 95, "qty": 149, "atv": 6878.0, "asp": 4386.0, "upt": 1.57, "fwQty": 98, "fupt": 1.03, "appQty": 16, "afr": 16.3, "accQty": 35, "sfr": 35.7, "share": 18.6, "trending": 880741.0, "balance": 546547.0}, {"name": "Srividhya", "monthTarget": 1200000.0, "mtdTarget": 890323.0, "mtdSale": 407605.6, "ach": 34.0, "daySale": 0.0, "bills": 62, "qty": 98, "atv": 6574.0, "asp": 4159.0, "upt": 1.58, "fwQty": 70, "fupt": 1.13, "appQty": 12, "afr": 17.1, "accQty": 18, "sfr": 25.7, "share": 11.6, "trending": 549381.0, "balance": 792394.0}, {"name": "Prashanth", "monthTarget": 1000000.0, "mtdTarget": 741935.0, "mtdSale": 522999.0, "ach": 52.3, "daySale": 58783.0, "bills": 79, "qty": 118, "atv": 6620.0, "asp": 4432.0, "upt": 1.49, "fwQty": 80, "fupt": 1.01, "appQty": 3, "afr": 3.8, "accQty": 35, "sfr": 43.8, "share": 14.9, "trending": 704912.0, "balance": 477001.0}], "staffRecon": [{"name": "Misc / Offer Product", "monthTarget": 0, "mtdTarget": 0, "mtdSale": -5695, "ach": 0, "daySale": 0, "bills": 1, "qty": 0, "fwQty": 0}, {"name": "STAFF TOTAL", "monthTarget": 5800000, "mtdTarget": 4303226, "mtdSale": 3516566, "ach": 60.6, "daySale": 165959, "bills": 474, "qty": 767, "fwQty": 505}, {"name": "STORE (Data Entry)", "monthTarget": 5800000, "mtdTarget": 0, "mtdSale": 3521510, "ach": 0, "daySale": 165959, "bills": 475, "qty": 768, "fwQty": 510}, {"name": "DIFFERENCE (Recon)", "monthTarget": 0, "mtdTarget": 0, "mtdSale": -4945, "ach": 0, "daySale": 0, "bills": -1, "qty": -1, "fwQty": -5}], "teamDaywise": {"Suresh K": [{"date": "01-Dec", "day": "Tue", "target": 51613.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "02-Dec", "day": "Wed", "target": 51613.0, "sale": 17645.0, "ach": 34.2, "bills": 3, "qty": 5, "fw": 0, "app": 0, "acc": 0}, {"date": "03-Dec", "day": "Thu", "target": 51613.0, "sale": 40333.0, "ach": 78.1, "bills": 7, "qty": 8, "fw": 5, "app": 3, "acc": 0}, {"date": "04-Dec", "day": "Fri", "target": 51613.0, "sale": 29053.0, "ach": 56.3, "bills": 3, "qty": 7, "fw": 3, "app": 1, "acc": 3}, {"date": "05-Dec", "day": "Sat", "target": 51613.0, "sale": 78987.0, "ach": 153.0, "bills": 8, "qty": 13, "fw": 12, "app": 0, "acc": 1}, {"date": "06-Dec", "day": "Sun", "target": 51613.0, "sale": 105973.0, "ach": 205.3, "bills": 9, "qty": 18, "fw": 12, "app": 2, "acc": 4}, {"date": "07-Dec", "day": "Mon", "target": 51613.0, "sale": 25594.0, "ach": 49.6, "bills": 4, "qty": 6, "fw": 4, "app": 2, "acc": 0}, {"date": "08-Dec", "day": "Tue", "target": 51613.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "09-Dec", "day": "Wed", "target": 51613.0, "sale": 27893.0, "ach": 54.0, "bills": 4, "qty": 7, "fw": 3, "app": 0, "acc": 4}, {"date": "10-Dec", "day": "Thu", "target": 51613.0, "sale": 88744.0, "ach": 171.9, "bills": 10, "qty": 17, "fw": 11, "app": 1, "acc": 5}, {"date": "11-Dec", "day": "Fri", "target": 51613.0, "sale": 169000.0, "ach": 327.4, "bills": 16, "qty": 32, "fw": 23, "app": 0, "acc": 9}, {"date": "12-Dec", "day": "Sat", "target": 51613.0, "sale": 214447.0, "ach": 415.5, "bills": 29, "qty": 44, "fw": 31, "app": 1, "acc": 12}, {"date": "13-Dec", "day": "Sun", "target": 51613.0, "sale": 174992.0, "ach": 339.0, "bills": 21, "qty": 33, "fw": 24, "app": 5, "acc": 4}, {"date": "14-Dec", "day": "Mon", "target": 51613.0, "sale": 24254.0, "ach": 47.0, "bills": 4, "qty": 9, "fw": 4, "app": 4, "acc": 1}, {"date": "15-Dec", "day": "Tue", "target": 51613.0, "sale": 12098.0, "ach": 23.4, "bills": 1, "qty": 2, "fw": 2, "app": 0, "acc": 0}, {"date": "16-Dec", "day": "Wed", "target": 51613.0, "sale": 21889.0, "ach": 42.4, "bills": 3, "qty": 11, "fw": 3, "app": 0, "acc": 8}, {"date": "17-Dec", "day": "Thu", "target": 51613.0, "sale": 17246.0, "ach": 33.4, "bills": 2, "qty": 4, "fw": 4, "app": 0, "acc": 0}, {"date": "18-Dec", "day": "Fri", "target": 51613.0, "sale": 37328.0, "ach": 72.3, "bills": 7, "qty": 12, "fw": 6, "app": 0, "acc": 6}, {"date": "19-Dec", "day": "Sat", "target": 51613.0, "sale": 29946.0, "ach": 58.0, "bills": 5, "qty": 5, "fw": 5, "app": 0, "acc": 0}, {"date": "20-Dec", "day": "Sun", "target": 51613.0, "sale": 146954.0, "ach": 284.7, "bills": 17, "qty": 29, "fw": 20, "app": 4, "acc": 5}, {"date": "21-Dec", "day": "Mon", "target": 51613.0, "sale": 13998.0, "ach": 27.1, "bills": 2, "qty": 2, "fw": 2, "app": 0, "acc": 0}, {"date": "22-Dec", "day": "Tue", "target": 51613.0, "sale": 31022.0, "ach": 60.1, "bills": 5, "qty": 8, "fw": 3, "app": 0, "acc": 5}, {"date": "23-Dec", "day": "Wed", "target": 51613.0, "sale": 66386.0, "ach": 128.6, "bills": 9, "qty": 15, "fw": 9, "app": 0, "acc": 6}], "Mickel": [{"date": "01-Dec", "day": "Tue", "target": 12903.0, "sale": 63038.0, "ach": 488.5, "bills": 7, "qty": 12, "fw": 8, "app": 0, "acc": 4}, {"date": "02-Dec", "day": "Wed", "target": 12903.0, "sale": 51295.0, "ach": 397.5, "bills": 2, "qty": 5, "fw": 0, "app": 0, "acc": 0}, {"date": "03-Dec", "day": "Thu", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "04-Dec", "day": "Fri", "target": 12903.0, "sale": 29793.0, "ach": 230.9, "bills": 4, "qty": 7, "fw": 4, "app": 0, "acc": 3}, {"date": "05-Dec", "day": "Sat", "target": 12903.0, "sale": 67530.0, "ach": 523.4, "bills": 10, "qty": 20, "fw": 11, "app": 0, "acc": 9}, {"date": "06-Dec", "day": "Sun", "target": 12903.0, "sale": 60180.0, "ach": 466.4, "bills": 8, "qty": 15, "fw": 7, "app": 2, "acc": 6}, {"date": "07-Dec", "day": "Mon", "target": 12903.0, "sale": 13996.0, "ach": 108.5, "bills": 2, "qty": 4, "fw": 3, "app": 0, "acc": 1}, {"date": "08-Dec", "day": "Tue", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "09-Dec", "day": "Wed", "target": 12903.0, "sale": 18246.0, "ach": 141.4, "bills": 3, "qty": 4, "fw": 3, "app": 0, "acc": 1}, {"date": "10-Dec", "day": "Thu", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "11-Dec", "day": "Fri", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "12-Dec", "day": "Sat", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "13-Dec", "day": "Sun", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "14-Dec", "day": "Mon", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "15-Dec", "day": "Tue", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "16-Dec", "day": "Wed", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "17-Dec", "day": "Thu", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "18-Dec", "day": "Fri", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "19-Dec", "day": "Sat", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "20-Dec", "day": "Sun", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "21-Dec", "day": "Mon", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "22-Dec", "day": "Tue", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "23-Dec", "day": "Wed", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}], "Adil": [{"date": "01-Dec", "day": "Tue", "target": 12903.0, "sale": 43478.0, "ach": 337.0, "bills": 8, "qty": 13, "fw": 6, "app": 4, "acc": 3}, {"date": "02-Dec", "day": "Wed", "target": 12903.0, "sale": 18547.0, "ach": 143.7, "bills": 2, "qty": 3, "fw": 2, "app": 0, "acc": 1}, {"date": "03-Dec", "day": "Thu", "target": 12903.0, "sale": 29243.0, "ach": 226.6, "bills": 4, "qty": 7, "fw": 5, "app": 0, "acc": 2}, {"date": "04-Dec", "day": "Fri", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "05-Dec", "day": "Sat", "target": 12903.0, "sale": 57689.0, "ach": 447.1, "bills": 7, "qty": 11, "fw": 8, "app": 0, "acc": 3}, {"date": "06-Dec", "day": "Sun", "target": 12903.0, "sale": 70592.0, "ach": 547.1, "bills": 4, "qty": 8, "fw": 8, "app": 0, "acc": 0}, {"date": "07-Dec", "day": "Mon", "target": 12903.0, "sale": 23997.0, "ach": 186.0, "bills": 3, "qty": 3, "fw": 3, "app": 0, "acc": 0}, {"date": "08-Dec", "day": "Tue", "target": 12903.0, "sale": 16797.0, "ach": 130.2, "bills": 3, "qty": 3, "fw": 3, "app": 0, "acc": 0}, {"date": "09-Dec", "day": "Wed", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "10-Dec", "day": "Thu", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 1, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "11-Dec", "day": "Fri", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "12-Dec", "day": "Sat", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "13-Dec", "day": "Sun", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "14-Dec", "day": "Mon", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "15-Dec", "day": "Tue", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "16-Dec", "day": "Wed", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "17-Dec", "day": "Thu", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "18-Dec", "day": "Fri", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "19-Dec", "day": "Sat", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "20-Dec", "day": "Sun", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "21-Dec", "day": "Mon", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "22-Dec", "day": "Tue", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "23-Dec", "day": "Wed", "target": 12903.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}], "Amer": [{"date": "01-Dec", "day": "Tue", "target": 38710.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "02-Dec", "day": "Wed", "target": 38710.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "03-Dec", "day": "Thu", "target": 38710.0, "sale": 15197.0, "ach": 39.3, "bills": 3, "qty": 3, "fw": 2, "app": 0, "acc": 1}, {"date": "04-Dec", "day": "Fri", "target": 38710.0, "sale": 19096.0, "ach": 49.3, "bills": 3, "qty": 4, "fw": 3, "app": 0, "acc": 1}, {"date": "05-Dec", "day": "Sat", "target": 38710.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "06-Dec", "day": "Sun", "target": 38710.0, "sale": 120076.0, "ach": 310.2, "bills": 11, "qty": 24, "fw": 16, "app": 1, "acc": 7}, {"date": "07-Dec", "day": "Mon", "target": 38710.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "08-Dec", "day": "Tue", "target": 38710.0, "sale": 47638.0, "ach": 123.1, "bills": 8, "qty": 12, "fw": 6, "app": 4, "acc": 2}, {"date": "09-Dec", "day": "Wed", "target": 38710.0, "sale": 29135.0, "ach": 75.3, "bills": 3, "qty": 5, "fw": 3, "app": 1, "acc": 1}, {"date": "10-Dec", "day": "Thu", "target": 38710.0, "sale": 21095.0, "ach": 54.5, "bills": 5, "qty": 5, "fw": 4, "app": 0, "acc": 1}, {"date": "11-Dec", "day": "Fri", "target": 38710.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "12-Dec", "day": "Sat", "target": 38710.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "13-Dec", "day": "Sun", "target": 38710.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "14-Dec", "day": "Mon", "target": 38710.0, "sale": 38195.0, "ach": 98.7, "bills": 4, "qty": 6, "fw": 5, "app": 0, "acc": 1}, {"date": "15-Dec", "day": "Tue", "target": 38710.0, "sale": 28144.0, "ach": 72.7, "bills": 5, "qty": 6, "fw": 5, "app": 1, "acc": 0}, {"date": "16-Dec", "day": "Wed", "target": 38710.0, "sale": 57391.0, "ach": 148.3, "bills": 6, "qty": 9, "fw": 8, "app": 0, "acc": 1}, {"date": "17-Dec", "day": "Thu", "target": 38710.0, "sale": 9597.0, "ach": 24.8, "bills": 3, "qty": 3, "fw": 2, "app": 1, "acc": 0}, {"date": "18-Dec", "day": "Fri", "target": 38710.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "19-Dec", "day": "Sat", "target": 38710.0, "sale": 56239.0, "ach": 145.3, "bills": 7, "qty": 12, "fw": 8, "app": 0, "acc": 4}, {"date": "20-Dec", "day": "Sun", "target": 38710.0, "sale": 108622.0, "ach": 280.6, "bills": 18, "qty": 34, "fw": 16, "app": 8, "acc": 10}, {"date": "21-Dec", "day": "Mon", "target": 38710.0, "sale": 45442.0, "ach": 117.4, "bills": 8, "qty": 11, "fw": 9, "app": 0, "acc": 2}, {"date": "22-Dec", "day": "Tue", "target": 38710.0, "sale": 16796.0, "ach": 43.4, "bills": 4, "qty": 4, "fw": 4, "app": 0, "acc": 0}, {"date": "23-Dec", "day": "Wed", "target": 38710.0, "sale": 40790.0, "ach": 105.4, "bills": 7, "qty": 11, "fw": 7, "app": 0, "acc": 4}], "Srividhya": [{"date": "01-Dec", "day": "Tue", "target": 38710.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "02-Dec", "day": "Wed", "target": 38710.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "03-Dec", "day": "Thu", "target": 38710.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "04-Dec", "day": "Fri", "target": 38710.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "05-Dec", "day": "Sat", "target": 38710.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "06-Dec", "day": "Sun", "target": 38710.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "07-Dec", "day": "Mon", "target": 38710.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "08-Dec", "day": "Tue", "target": 38710.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "09-Dec", "day": "Wed", "target": 38710.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "10-Dec", "day": "Thu", "target": 38710.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "11-Dec", "day": "Fri", "target": 38710.0, "sale": 28415.0, "ach": 73.4, "bills": 4, "qty": 7, "fw": 5, "app": 1, "acc": 1}, {"date": "12-Dec", "day": "Sat", "target": 38710.0, "sale": 63248.0, "ach": 163.4, "bills": 11, "qty": 14, "fw": 12, "app": 0, "acc": 2}, {"date": "13-Dec", "day": "Sun", "target": 38710.0, "sale": 68382.0, "ach": 176.7, "bills": 12, "qty": 20, "fw": 12, "app": 5, "acc": 3}, {"date": "14-Dec", "day": "Mon", "target": 38710.0, "sale": 20563.0, "ach": 53.1, "bills": 3, "qty": 8, "fw": 3, "app": 2, "acc": 3}, {"date": "15-Dec", "day": "Tue", "target": 38710.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "16-Dec", "day": "Wed", "target": 38710.0, "sale": 7999.0, "ach": 20.7, "bills": 1, "qty": 1, "fw": 1, "app": 0, "acc": 0}, {"date": "17-Dec", "day": "Thu", "target": 38710.0, "sale": 35813.0, "ach": 92.5, "bills": 3, "qty": 8, "fw": 4, "app": 2, "acc": 2}, {"date": "18-Dec", "day": "Fri", "target": 38710.0, "sale": 17797.0, "ach": 46.0, "bills": 3, "qty": 3, "fw": 3, "app": 0, "acc": 0}, {"date": "19-Dec", "day": "Sat", "target": 38710.0, "sale": 41829.0, "ach": 108.1, "bills": 6, "qty": 11, "fw": 8, "app": 0, "acc": 3}, {"date": "20-Dec", "day": "Sun", "target": 38710.0, "sale": 65169.0, "ach": 168.4, "bills": 9, "qty": 14, "fw": 11, "app": 2, "acc": 3}, {"date": "21-Dec", "day": "Mon", "target": 38710.0, "sale": 31596.0, "ach": 81.6, "bills": 6, "qty": 6, "fw": 5, "app": 0, "acc": 1}, {"date": "22-Dec", "day": "Tue", "target": 38710.0, "sale": 26795.0, "ach": 69.2, "bills": 4, "qty": 6, "fw": 6, "app": 0, "acc": 0}, {"date": "23-Dec", "day": "Wed", "target": 38710.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}], "Prashanth": [{"date": "01-Dec", "day": "Tue", "target": 32258.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "02-Dec", "day": "Wed", "target": 32258.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "03-Dec", "day": "Thu", "target": 32258.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "04-Dec", "day": "Fri", "target": 32258.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "05-Dec", "day": "Sat", "target": 32258.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "06-Dec", "day": "Sun", "target": 32258.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "07-Dec", "day": "Mon", "target": 32258.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "08-Dec", "day": "Tue", "target": 32258.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "09-Dec", "day": "Wed", "target": 32258.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "10-Dec", "day": "Thu", "target": 32258.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "11-Dec", "day": "Fri", "target": 32258.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "12-Dec", "day": "Sat", "target": 32258.0, "sale": 0.0, "ach": 0.0, "bills": 0, "qty": 0, "fw": 0, "app": 0, "acc": 0}, {"date": "13-Dec", "day": "Sun", "target": 32258.0, "sale": 87092.0, "ach": 270.0, "bills": 10, "qty": 20, "fw": 13, "app": 0, "acc": 7}, {"date": "14-Dec", "day": "Mon", "target": 32258.0, "sale": 15244.0, "ach": 47.3, "bills": 3, "qty": 6, "fw": 3, "app": 0, "acc": 3}, {"date": "15-Dec", "day": "Tue", "target": 32258.0, "sale": 19943.0, "ach": 61.8, "bills": 5, "qty": 7, "fw": 3, "app": 0, "acc": 4}, {"date": "16-Dec", "day": "Wed", "target": 32258.0, "sale": 29373.0, "ach": 91.1, "bills": 3, "qty": 8, "fw": 5, "app": 2, "acc": 1}, {"date": "17-Dec", "day": "Thu", "target": 32258.0, "sale": 46891.0, "ach": 145.4, "bills": 8, "qty": 10, "fw": 8, "app": 0, "acc": 2}, {"date": "18-Dec", "day": "Fri", "target": 32258.0, "sale": 30344.0, "ach": 94.1, "bills": 5, "qty": 6, "fw": 4, "app": 0, "acc": 2}, {"date": "19-Dec", "day": "Sat", "target": 32258.0, "sale": 30394.0, "ach": 94.2, "bills": 7, "qty": 7, "fw": 5, "app": 0, "acc": 2}, {"date": "20-Dec", "day": "Sun", "target": 32258.0, "sale": 106200.0, "ach": 329.2, "bills": 16, "qty": 24, "fw": 17, "app": -1, "acc": 8}, {"date": "21-Dec", "day": "Mon", "target": 32258.0, "sale": 63392.0, "ach": 196.5, "bills": 9, "qty": 12, "fw": 9, "app": 0, "acc": 3}, {"date": "22-Dec", "day": "Tue", "target": 32258.0, "sale": 35343.0, "ach": 109.6, "bills": 6, "qty": 8, "fw": 6, "app": 0, "acc": 2}, {"date": "23-Dec", "day": "Wed", "target": 32258.0, "sale": 58783.0, "ach": 182.2, "bills": 7, "qty": 10, "fw": 7, "app": 2, "acc": 1}]}, "competitors": [{"brand": "Skechers (us)", "sqft": 2200.0, "day": 165959.0, "mtd": 3521510.0, "share": 29.1, "mtdPsf": 1601.0, "ytd": 48636243.0, "ams": 3759561.0, "spsft": 1709.0, "amsVsUs": 100.0}, {"brand": "Reebok", "sqft": 800.0, "day": 20000.0, "mtd": 402500.0, "share": 3.3, "mtdPsf": 503.0, "ytd": 7757178.0, "ams": 612890.0, "spsft": 766.0, "amsVsUs": 16.3}, {"brand": "Adidas", "sqft": 1100.0, "day": 30000.0, "mtd": 1132000.0, "share": 9.3, "mtdPsf": 1029.0, "ytd": 11587193.0, "ams": 871266.0, "spsft": 792.0, "amsVsUs": 23.2}, {"brand": "Asics", "sqft": 1180.0, "day": 25000.0, "mtd": 1662000.0, "share": 13.7, "mtdPsf": 1408.0, "ytd": 18713298.0, "ams": 1420942.0, "spsft": 1204.0, "amsVsUs": 37.8}, {"brand": "Puma", "sqft": 2200.0, "day": 60000.0, "mtd": 1300000.0, "share": 10.7, "mtdPsf": 591.0, "ytd": 10304916.0, "ams": 818629.0, "spsft": 372.0, "amsVsUs": 21.8}, {"brand": "New Balance", "sqft": 1600.0, "day": 33000.0, "mtd": 1234400.0, "share": 10.2, "mtdPsf": 772.0, "ytd": 8337695.0, "ams": 710330.0, "spsft": 444.0, "amsVsUs": 18.9}, {"brand": "Nike", "sqft": 2900.0, "day": 150000.0, "mtd": 2856000.0, "share": 23.6, "mtdPsf": 985.0, "ytd": 23246800.0, "ams": 2265644.0, "spsft": 781.0, "amsVsUs": 60.3}, {"brand": "TOTAL (7 brands)", "sqft": 11980.0, "day": 483959.0, "mtd": 12108410.0, "share": 100.0, "mtdPsf": 1011.0, "ytd": 128583323.0, "ams": 10459261.0, "spsft": 873.0, "amsVsUs": 0.0}], "compDaywise": [{"date": "12-Dec", "Skechers": 7048.0, "Reebok": 0.0, "Adidas": 0.0, "Asics": 0.0}, {"date": "13-Dec", "Skechers": 140408.0, "Reebok": 125000.0, "Adidas": 90000.0, "Asics": 90000.0}, {"date": "14-Dec", "Skechers": 229659.0, "Reebok": 15000.0, "Adidas": 28000.0, "Asics": 26000.0}, {"date": "15-Dec", "Skechers": 64978.0, "Reebok": 15000.0, "Adidas": 28000.0, "Asics": 26000.0}, {"date": "16-Dec", "Skechers": 133371.0, "Reebok": 19000.0, "Adidas": 57000.0, "Asics": 21000.0}, {"date": "17-Dec", "Skechers": 119516.0, "Reebok": 32000.0, "Adidas": 35000.0, "Asics": 55000.0}, {"date": "18-Dec", "Skechers": 156369.0, "Reebok": 20000.0, "Adidas": 40000.0, "Asics": 40000.0}, {"date": "19-Dec", "Skechers": 114527.0, "Reebok": 25000.0, "Adidas": 38000.0, "Asics": 35000.0}, {"date": "20-Dec", "Skechers": 218303.0, "Reebok": 46000.0, "Adidas": 65000.0, "Asics": 50000.0}]};
+    let currentTab = 'dashboard';
+    let currentPeriod = 'MTD';
+    let staffSubTab = 'daywise';
+    let stockSubTab = 'fast';
+    let selectedStaff = DATA.staff[0]?.name || 'Suresh K';
+    let charts = [];
+
+    const fmtINR = (n) => '₹' + Math.round(n || 0).toLocaleString('en-IN');
+    const fmtL = (n) => '₹' + ((n || 0) / 100000).toFixed(2) + 'L';
+
+    const SUN_SVG = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
+    const MOON_SVG = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+
+    function brandLogo(name) {
+      const n = (name || '').toLowerCase();
+      if (n.includes('skechers')) return `<span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-indigo-600 text-white text-[9px] font-black shrink-0">S</span>`;
+      if (n.includes('nike')) return `<span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-slate-900 text-white text-[9px] font-black shrink-0">N</span>`;
+      if (n.includes('adidas')) return `<span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-emerald-700 text-white text-[9px] font-black shrink-0">A</span>`;
+      if (n.includes('asics')) return `<span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-pink-600 text-white text-[9px] font-black shrink-0">as</span>`;
+      if (n.includes('reebok')) return `<span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-amber-600 text-white text-[9px] font-black shrink-0">R</span>`;
+      if (n.includes('puma')) return `<span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-red-600 text-white text-[9px] font-black shrink-0">P</span>`;
+      if (n.includes('new balance')) return `<span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-sky-700 text-white text-[9px] font-black shrink-0">NB</span>`;
+      return '';
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 3200);
+    }
+
+    function updateThemeButtons() {
+      const dark = document.documentElement.classList.contains('dark');
+      const btn = document.getElementById('btnTheme');
+      const mob = document.getElementById('btnThemeMob');
+      if (btn) btn.innerHTML = dark ? `${SUN_SVG}<span>Day</span>` : `${MOON_SVG}<span>Night</span>`;
+      if (mob) mob.innerHTML = dark ? SUN_SVG : MOON_SVG;
+    }
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      const dark = document.documentElement.classList.contains('dark');
+      localStorage.setItem('lakeshore_theme', dark ? 'dark' : 'light');
+      updateThemeButtons();
+      render();
+    }
+
+    if (localStorage.getItem('lakeshore_theme') === 'dark') {
+      document.documentElement.classList.add('dark');
+    }
+    updateThemeButtons();
+
+    function openOneDriveModal() { document.getElementById('odModal').classList.remove('hidden'); }
+    function closeOneDriveModal() { document.getElementById('odModal').classList.add('hidden'); }
+
+    async function syncOneDrive() {
+      const url = document.getElementById('odUrl').value.trim();
+      if (!url) return;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const buf = await res.arrayBuffer();
+        parseWorkbook(XLSX.read(buf, { type: 'array' }));
+        closeOneDriveModal();
+      } catch (e) {
+        showToast('CORS blocked direct fetch — use + XLSX instead.');
+      }
+    }
+
+    function handleExcelUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const wb = XLSX.read(ev.target.result, { type: 'array' });
+        parseWorkbook(wb);
+        showToast('Updated from ' + file.name);
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function parseWorkbook(wb) {
+      const dash = wb.Sheets['Dashboard'];
+      if (dash) {
+        const rows = XLSX.utils.sheet_to_json(dash, { header: 1 });
+        if (rows[4] && rows[4][1]) DATA.kpis.mtdSales = Number(rows[4][1]) || DATA.kpis.mtdSales;
+        if (rows[4] && rows[4][10]) DATA.kpis.daySale = Number(rows[4][10]) || DATA.kpis.daySale;
+      }
+      render();
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.className = 'tab-btn pt-2 pb-1 flex flex-col items-center gap-1 ' + (active ? 'text-indigo-600 dark:text-indigo-400 font-bold' : 'text-slate-500');
+      });
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      render();
+    }
+
+    function destroyCharts() { charts.forEach(c => c.destroy()); charts = []; }
+    function chartColors() {
+      const dark = document.documentElement.classList.contains('dark');
+      return { text: dark ? '#cbd5e1' : '#334155', grid: dark ? '#334155' : '#e2e8f0' };
+    }
+
+    function render() {
+      destroyCharts();
+      const el = document.getElementById('content');
+      if (currentTab === 'dashboard') el.innerHTML = renderDashboard();
+      else if (currentTab === 'divmix') el.innerHTML = renderDivMix();
+      else if (currentTab === 'stock') el.innerHTML = renderStock();
+      else if (currentTab === 'staff') el.innerHTML = renderStaff();
+      else if (currentTab === 'compete') el.innerHTML = renderCompete();
+      setTimeout(mountCharts, 20);
+    }
+
+    function card(title, val, sub, accent='') {
+      return `<div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700 shadow-sm">
+        <div class="text-[10px] uppercase tracking-wide text-slate-500 dark:text-slate-400">${title}</div>
+        <div class="text-base font-bold mt-0.5 ${accent}">${val}</div>
+        <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">${sub}</div>
+      </div>`;
+    }
+
+    function renderDashboard() {
+      const k = DATA.kpis;
+      const p = DATA.periods[currentPeriod];
+      const sRow = DATA.l2l[0] || {};
+      return `
+        <div class="grid grid-cols-2 gap-2">
+          ${card('MTD Sales', fmtINR(k.mtdSales), 'Target ₹58.00L · 60.7%', 'text-indigo-600 dark:text-indigo-400')}
+          ${card('Trending Month-End', fmtINR(k.trending), '81.8% of target')}
+          ${card('Balance to Target', fmtINR(k.balance), 'Need ₹2,84,811/day × 8d', 'text-rose-600 dark:text-rose-400')}
+          ${card('Report-Day Sale', fmtINR(k.daySale), 'Target ₹1,87,097 · 89%', 'text-emerald-600 dark:text-emerald-400')}
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 text-center">
+          ${card('ATV', fmtINR(k.atv), 'vs ₹8.5k')}
+          ${card('UPT', k.upt, 'vs 1.80')}
+          ${card('Conv %', k.conv + '%', 'vs 15%')}
+          ${card('ASP', fmtINR(k.asp), 'vs ₹5.5k')}
+        </div>
+
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
+          <h3 class="text-xs font-bold mb-2">Same Day · Same Week · Last Year (L2L)</h3>
+          <div class="grid grid-cols-3 gap-2 mb-2 text-center">
+            <div class="rounded-lg bg-slate-50 dark:bg-slate-700/50 p-2">
+              <div class="text-[9px] text-slate-500">Same Day vs LW</div>
+              <div class="text-xs font-bold">${fmtINR(sRow.day)}</div>
+              <div class="text-[10px] font-bold ${sRow.dayVsLwPct>=0?'text-emerald-600':'text-rose-500'}">${sRow.dayVsLwPct>=0?'+':''}${sRow.dayVsLwPct}%</div>
+            </div>
+            <div class="rounded-lg bg-slate-50 dark:bg-slate-700/50 p-2">
+              <div class="text-[9px] text-slate-500">Same Week vs LW</div>
+              <div class="text-xs font-bold">${fmtL(sRow.wtd)}</div>
+              <div class="text-[10px] font-bold ${sRow.wowPct>=0?'text-emerald-600':'text-rose-500'}">${sRow.wowPct>=0?'+':''}${sRow.wowPct}%</div>
+            </div>
+            <div class="rounded-lg bg-indigo-50 dark:bg-indigo-950/50 p-2">
+              <div class="text-[9px] text-indigo-600 dark:text-indigo-300">MTD vs LY (L2L)</div>
+              <div class="text-xs font-bold">${fmtL(sRow.ly)} LY</div>
+              <div class="text-[10px] font-bold ${sRow.l2lPct>=0?'text-emerald-600':'text-rose-500'}">${sRow.l2lPct>=0?'+':''}${sRow.l2lPct}%</div>
+            </div>
+          </div>
+          <canvas id="l2lChart" height="130"></canvas>
+          <div class="overflow-x-auto mt-2">
+            <table class="w-full text-[10px] text-left whitespace-nowrap">
+              <thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-1.5 pr-2">KPI</th><th class="pr-2">MTD</th><th class="pr-2">LY</th><th class="pr-2">L2L%</th><th class="pr-2">WTD</th><th class="pr-2">WoW%</th><th class="pr-2">Day</th><th>vs LW%</th></tr></thead>
+              <tbody>
+                ${DATA.l2l.map(r => `<tr class="border-b dark:border-slate-700/50">
+                  <td class="py-1.5 pr-2 font-medium">${r.kpi}</td>
+                  <td class="pr-2">${r.mtd.toLocaleString('en-IN')}</td>
+                  <td class="pr-2">${r.ly.toLocaleString('en-IN')}</td>
+                  <td class="pr-2 font-bold ${r.l2lPct>=0?'text-emerald-600':'text-rose-500'}">${r.l2lPct>=0?'+':''}${r.l2lPct}%</td>
+                  <td class="pr-2">${r.wtd.toLocaleString('en-IN')}</td>
+                  <td class="pr-2 ${r.wowPct>=0?'text-emerald-600':'text-rose-500'}">${r.wowPct>=0?'+':''}${r.wowPct}%</td>
+                  <td class="pr-2">${r.day.toLocaleString('en-IN')}</td>
+                  <td class="${r.dayVsLwPct>=0?'text-emerald-600':'text-rose-500'}">${r.dayVsLwPct>=0?'+':''}${r.dayVsLwPct}%</td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-bold">Period KPI Matrix</h3>
+            <div class="flex gap-1">
+              ${['DAY','WTD','MTD'].map(x => `<button onclick="currentPeriod='${x}';render()" class="px-2.5 py-1 text-[10px] rounded-md font-semibold ${currentPeriod===x?'bg-indigo-600 text-white':'bg-slate-100 dark:bg-slate-700'}">${x}</button>`).join('')}
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <div><span class="text-slate-400 text-[10px]">Target</span><div class="font-bold">${fmtL(p.target)}</div></div>
+            <div><span class="text-slate-400 text-[10px]">Sales</span><div class="font-bold">${fmtL(p.sales)}</div></div>
+            <div><span class="text-slate-400 text-[10px]">Ach %</span><div class="font-bold">${p.ach}%</div></div>
+            <div><span class="text-slate-400 text-[10px]">Bills</span><div class="font-bold">${p.bills}</div></div>
+            <div><span class="text-slate-400 text-[10px]">Qty</span><div class="font-bold">${p.qty}</div></div>
+            <div><span class="text-slate-400 text-[10px]">Walk-ins</span><div class="font-bold">${p.walkins}</div></div>
+            <div><span class="text-slate-400 text-[10px]">FW Qty</span><div class="font-bold">${p.fwQty}</div></div>
+            <div><span class="text-slate-400 text-[10px]">SFR</span><div class="font-bold">${p.sfr}%</div></div>
+            <div><span class="text-slate-400 text-[10px]">AFR</span><div class="font-bold">${p.afr}%</div></div>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
+          <h3 class="text-xs font-bold mb-2">Weekly Target vs Achieved (₹ Lakhs)</h3>
+          <canvas id="weeklyChart" height="145"></canvas>
+        </div>
+      `;
+    }
+
+    function renderDivMix() {
+      const k = DATA.kpis;
+      return `
+        <div class="grid grid-cols-3 gap-1.5 text-center">
+          ${card('SOH Qty', k.sohQty.toLocaleString('en-IN'), '₹4.27 Cr MRP')}
+          ${card('Sale-Thru', k.stQty + '%', 'Qty basis')}
+          ${card('Stock Cover', k.coverQty + ' mo', 'Qty basis')}
+        </div>
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
+          <h3 class="text-xs font-bold mb-2">Division: Sale % vs Stock %</h3>
+          <canvas id="divChart" height="145"></canvas>
+          <div class="overflow-x-auto mt-2">
+            <table class="w-full text-[10px] text-left whitespace-nowrap">
+              <thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-1.5 pr-2">Div</th><th class="pr-2">MTD ₹</th><th class="pr-2">Sale%</th><th class="pr-2">SOH%</th><th class="pr-2">SOH Qty</th><th class="pr-2">ST%</th><th>Cover</th></tr></thead>
+              <tbody>
+                ${DATA.divisions.map(d => `<tr class="border-b dark:border-slate-700/50">
+                  <td class="py-1.5 pr-2 font-bold">${d.name}</td><td class="pr-2">${fmtL(d.mtdVal)}</td><td class="pr-2">${d.salePct}%</td><td class="pr-2">${d.stockPct}%</td><td class="pr-2">${d.sohQty.toLocaleString('en-IN')}</td><td class="pr-2">${d.stQty}%</td><td>${d.coverQty}m</td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
+          <h3 class="text-xs font-bold mb-2">Gender Mix</h3>
+          <div class="max-w-[220px] mx-auto"><canvas id="genderChart" height="200"></canvas></div>
+          <div class="overflow-x-auto mt-2">
+            <table class="w-full text-[10px] text-left whitespace-nowrap">
+              <thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-1.5 pr-2">Gender</th><th class="pr-2">MTD ₹</th><th class="pr-2">Sale%</th><th class="pr-2">SOH%</th><th class="pr-2">ST%</th><th class="pr-2">ASP</th><th>Cover</th></tr></thead>
+              <tbody>
+                ${DATA.genders.map(g => `<tr class="border-b dark:border-slate-700/50">
+                  <td class="py-1.5 pr-2 font-bold">${g.name}</td><td class="pr-2">${fmtL(g.mtdVal)}</td><td class="pr-2">${g.salePct}%</td><td class="pr-2">${g.stockPct}%</td><td class="pr-2">${g.stQty}%</td><td class="pr-2">${fmtINR(g.asp)}</td><td>${g.coverQty}m</td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
+          <h3 class="text-xs font-bold mb-2">Sub-Categories (CAT1)</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[10px] text-left whitespace-nowrap">
+              <thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-1.5 pr-2">Sub-Cat</th><th class="pr-2">Qty</th><th class="pr-2">MTD ₹</th><th class="pr-2">Share</th><th class="pr-2">SOH</th><th class="pr-2">ST%</th><th class="pr-2">Cover</th><th>Top</th></tr></thead>
+              <tbody>
+                ${DATA.subcats.map(s => `<tr class="border-b dark:border-slate-700/50">
+                  <td class="py-1.5 pr-2 font-bold">${s.name}</td><td class="pr-2">${s.qty}</td><td class="pr-2">${fmtL(s.val)}</td><td class="pr-2">${s.pct}%</td><td class="pr-2">${s.sohQty}</td><td class="pr-2">${s.st}%</td><td class="pr-2">${s.cover}m</td><td>${s.top}</td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
+          <h3 class="text-xs font-bold mb-2">Top Departments</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[10px] text-left whitespace-nowrap">
+              <thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-1.5 pr-2">Dept</th><th class="pr-2">Qty</th><th class="pr-2">MTD ₹</th><th class="pr-2">Share</th><th class="pr-2">ST%</th><th class="pr-2">Cover</th><th>Top</th></tr></thead>
+              <tbody>
+                ${DATA.depts.map(d => `<tr class="border-b dark:border-slate-700/50">
+                  <td class="py-1.5 pr-2 font-bold">${d.name}</td><td class="pr-2">${d.qty}</td><td class="pr-2">${fmtL(d.val)}</td><td class="pr-2">${d.pct}%</td><td class="pr-2">${d.st}%</td><td class="pr-2">${d.cover}m</td><td>${d.top}</td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStock() {
+      const st = DATA.stock;
+      const list = stockSubTab === 'fast' ? st.fastArticles : st.slowArticles;
+      return `
+        <div class="grid grid-cols-2 gap-2">
+          ${card('Fast Moving Articles', st.fast.count, fmtL(st.fast.netSale) + ' · ' + st.fast.saleShare + '% of 60D sale', 'text-emerald-600 dark:text-emerald-400')}
+          ${card('Slow Moving Articles', st.slow.count, st.slow.closeSoh.toLocaleString('en-IN') + ' SOH qty · ' + st.slow.sohShare + '% stock', 'text-amber-600 dark:text-amber-400')}
+          ${card('Stockout Fast Items', st.stockoutFast, 'Urgent replenishment', 'text-rose-600 dark:text-rose-400')}
+          ${card('60D Net Sales / SOH', fmtL(st.total60dSale), 'Closing MRP ' + fmtL(st.totalCloseVal))}
+        </div>
+
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
+          <h3 class="text-xs font-bold mb-2">Stock Movement Breakdown (60-Day Sales vs Closing SOH)</h3>
+          <canvas id="stockChart" height="140"></canvas>
+        </div>
+
+        <div class="flex gap-1 bg-slate-200 dark:bg-slate-800 p-1 rounded-lg">
+          <button onclick="stockSubTab='fast';render()" class="flex-1 py-1.5 text-[11px] font-semibold rounded-md ${stockSubTab==='fast'?'bg-white dark:bg-slate-700 shadow text-emerald-600':'text-slate-500'}">Fast Moving (Top 30)</button>
+          <button onclick="stockSubTab='slow';render()" class="flex-1 py-1.5 text-[11px] font-semibold rounded-md ${stockSubTab==='slow'?'bg-white dark:bg-slate-700 shadow text-amber-600':'text-slate-500'}">Slow Moving (Top 30)</button>
+        </div>
+
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
+          <h3 class="text-xs font-bold mb-2">${stockSubTab==='fast'?'Top Fast Moving Articles (by 60D Sales)':'Top Slow Moving Articles (by Closing Stock ₹)'}</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[10px] text-left whitespace-nowrap">
+              <thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-1.5 pr-2">Article</th><th class="pr-2">Dept</th><th class="pr-2">60D Qty</th><th class="pr-2">60D ₹</th><th class="pr-2">Contrib%</th><th class="pr-2">SOH Qty</th><th class="pr-2">Cover</th><th>Status</th></tr></thead>
+              <tbody>
+                ${list.map(a => `<tr class="border-b dark:border-slate-700/50">
+                  <td class="py-1.5 pr-2 font-bold">${a.article}</td>
+                  <td class="pr-2 text-slate-500">${a.dept}</td>
+                  <td class="pr-2">${a.saleQty}</td>
+                  <td class="pr-2">${fmtINR(a.netSale)}</td>
+                  <td class="pr-2 font-semibold">${a.contrib}%</td>
+                  <td class="pr-2 font-bold">${a.closeSoh}</td>
+                  <td class="pr-2">${a.coverDays>=999?'—':a.coverDays+'d'}</td>
+                  <td><span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${a.status==='STOCKOUT'?'bg-rose-100 text-rose-700':'bg-emerald-100 text-emerald-700'}">${a.status}</span></td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStaff() {
+      const subBtns = `<div class="flex gap-1 bg-slate-200 dark:bg-slate-800 p-1 rounded-lg">
+        <button onclick="staffSubTab='daywise';render()" class="flex-1 py-1.5 text-[11px] font-semibold rounded-md ${staffSubTab==='daywise'?'bg-white dark:bg-slate-700 shadow':''}">Day-Wise Staff Sales</button>
+        <button onclick="staffSubTab='summary';render()" class="flex-1 py-1.5 text-[11px] font-semibold rounded-md ${staffSubTab==='summary'?'bg-white dark:bg-slate-700 shadow':''}">Summary & Recon</button>
+      </div>`;
+
+      if (staffSubTab === 'daywise') {
+        const rows = DATA.teamDaywise[selectedStaff] || [];
+        return subBtns + `
+          <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-bold">Daily Sales — ${selectedStaff}</h3>
+              <select onchange="selectedStaff=this.value;render()" class="text-xs rounded border border-slate-300 dark:border-slate-600 bg-transparent px-2 py-1 font-semibold">
+                ${DATA.staff.map(s => `<option value="${s.name}" ${s.name===selectedStaff?'selected':''}>${s.name}</option>`).join('')}
+              </select>
+            </div>
+            <canvas id="staffDayChart" height="150"></canvas>
+            <div class="overflow-x-auto mt-2">
+              <table class="w-full text-[10px] text-left whitespace-nowrap">
+                <thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-1.5 pr-2">Date</th><th class="pr-2">Target</th><th class="pr-2">Sale</th><th class="pr-2">Ach%</th><th class="pr-2">Bills</th><th class="pr-2">Qty</th><th class="pr-2">FW</th><th class="pr-2">App</th><th>Acc</th></tr></thead>
+                <tbody>
+                  ${rows.map(r => `<tr class="border-b dark:border-slate-700/50">
+                    <td class="py-1.5 pr-2 font-medium">${r.date} (${r.day})</td><td class="pr-2">${fmtINR(r.target)}</td><td class="pr-2 font-bold">${fmtINR(r.sale)}</td>
+                    <td class="pr-2 ${r.ach>=100?'text-emerald-600 font-bold':'text-slate-500'}">${r.ach}%</td><td class="pr-2">${r.bills}</td><td class="pr-2">${r.qty}</td><td class="pr-2">${r.fw}</td><td class="pr-2">${r.app}</td><td>${r.acc}</td>
+                  </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      return subBtns + `
+        <div class="space-y-2">
+          ${DATA.staff.map((s, i) => `
+            <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
+              <div class="flex justify-between items-center">
+                <div class="font-bold text-xs">#${i+1} ${s.name}</div>
+                <span class="text-xs font-bold ${s.ach>=75?'text-emerald-600':s.ach>=50?'text-amber-500':'text-rose-500'}">${s.ach}% Ach</span>
+              </div>
+              <div class="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full mt-1.5 overflow-hidden">
+                <div class="bg-indigo-600 h-full" style="width:${Math.min(100,s.ach)}%"></div>
+              </div>
+              <div class="grid grid-cols-4 gap-1.5 text-[10px] mt-2 text-slate-600 dark:text-slate-300">
+                <div>MTD: <b>${fmtL(s.mtdSale)}</b></div>
+                <div>Tgt: <b>${fmtL(s.monthTarget)}</b></div>
+                <div>Day: <b>${fmtINR(s.daySale)}</b></div>
+                <div>Bal: <b>${fmtL(s.balance)}</b></div>
+                <div>ATV: <b>${fmtINR(s.atv)}</b></div>
+                <div>UPT: <b>${s.upt}</b></div>
+                <div>SFR: <b>${s.sfr}%</b></div>
+                <div>AFR: <b>${s.afr}%</b></div>
+                <div>Bills: <b>${s.bills}</b></div>
+                <div>Qty: <b>${s.qty}</b></div>
+                <div>FW: <b>${s.fwQty}</b></div>
+                <div>App: <b>${s.appQty}</b></div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
+          <h3 class="text-xs font-bold mb-2">Team Reconciliation Table</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[10px] text-left whitespace-nowrap">
+              <thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-1.5 pr-2">Row</th><th class="pr-2">Target</th><th class="pr-2">MTD ₹</th><th class="pr-2">Day ₹</th><th class="pr-2">Bills</th><th class="pr-2">Qty</th><th>FW</th></tr></thead>
+              <tbody>
+                ${DATA.staffRecon.map(r => `<tr class="border-b dark:border-slate-700/50 font-semibold">
+                  <td class="py-1.5 pr-2">${r.name}</td><td class="pr-2">${fmtL(r.monthTarget)}</td><td class="pr-2">${fmtL(r.mtdSale)}</td><td class="pr-2">${fmtINR(r.daySale)}</td><td class="pr-2">${r.bills}</td><td class="pr-2">${r.qty}</td><td>${r.fwQty}</td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCompete() {
+      return `
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
+          <h3 class="text-xs font-bold mb-2">AMS (Average Monthly Sales ₹/mo)</h3>
+          <canvas id="amsChart" height="150"></canvas>
+        </div>
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
+          <h3 class="text-xs font-bold mb-2">Competitor Snapshot (7 Brands)</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[10px] text-left whitespace-nowrap">
+              <thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-1.5 pr-2">Brand</th><th class="pr-2">Sq Ft</th><th class="pr-2">Day ₹</th><th class="pr-2">MTD ₹</th><th class="pr-2">Share</th><th class="pr-2">YTD ₹</th><th class="pr-2">AMS ₹</th><th class="pr-2">SPSFT</th><th>vs Us</th></tr></thead>
+              <tbody>
+                ${DATA.competitors.map(c => `<tr class="border-b dark:border-slate-700/50 ${c.brand.includes('Skechers')?'bg-indigo-50 dark:bg-indigo-950/40 font-bold':''}">
+                  <td class="py-1.5 pr-2"><div class="flex items-center gap-1.5">${brandLogo(c.brand)}<span>${c.brand}</span></div></td>
+                  <td class="pr-2">${c.sqft}</td><td class="pr-2">${fmtINR(c.day)}</td><td class="pr-2">${fmtL(c.mtd)}</td><td class="pr-2">${c.share}%</td><td class="pr-2">${fmtL(c.ytd)}</td><td class="pr-2">${fmtL(c.ams)}</td><td class="pr-2">${fmtINR(c.spsft)}</td><td>${c.amsVsUs ? c.amsVsUs+'%' : '-'}</td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
+          <h3 class="text-xs font-bold mb-2">Day-Wise Competitor Sales (Dec 12–20)</h3>
+          <div class="flex flex-wrap gap-2 mb-2 text-[10px] font-semibold">
+            <span class="inline-flex items-center gap-1">${brandLogo('Skechers')}Skechers</span>
+            <span class="inline-flex items-center gap-1">${brandLogo('Reebok')}Reebok</span>
+            <span class="inline-flex items-center gap-1">${brandLogo('Adidas')}Adidas</span>
+            <span class="inline-flex items-center gap-1">${brandLogo('Asics')}Asics</span>
+          </div>
+          <canvas id="compDayChart" height="150"></canvas>
+          <div class="overflow-x-auto mt-2">
+            <table class="w-full text-[10px] text-left whitespace-nowrap">
+              <thead class="text-slate-500 border-b dark:border-slate-700">
+                <tr>
+                  <th class="py-1.5 pr-2">Date</th>
+                  <th class="pr-2"><div class="flex items-center gap-1">${brandLogo('Skechers')}SKX</div></th>
+                  <th class="pr-2"><div class="flex items-center gap-1">${brandLogo('Reebok')}RBK</div></th>
+                  <th class="pr-2"><div class="flex items-center gap-1">${brandLogo('Adidas')}ADI</div></th>
+                  <th><div class="flex items-center gap-1">${brandLogo('Asics')}ASC</div></th>
+                </tr>
+              </thead>
+              <tbody>
+                ${DATA.compDaywise.map(r => `<tr class="border-b dark:border-slate-700/50">
+                  <td class="py-1.5 pr-2 font-medium">${r.date}</td><td class="pr-2 font-bold">${fmtINR(r.Skechers)}</td><td class="pr-2">${fmtINR(r.Reebok)}</td><td class="pr-2">${fmtINR(r.Adidas)}</td><td>${fmtINR(r.Asics)}</td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function mountCharts() {
+      const cc = chartColors();
+      const baseOpt = { responsive: true, plugins: { legend: { labels: { color: cc.text, boxWidth: 10, font: { size: 10 } } } }, scales: { x: { ticks: { color: cc.text, font: { size: 9 } }, grid: { color: cc.grid } }, y: { ticks: { color: cc.text, font: { size: 9 } }, grid: { color: cc.grid } } } };
+
+      const w = document.getElementById('weeklyChart');
+      if (w) charts.push(new Chart(w, { type: 'bar', data: { labels: DATA.weekly.map(x=>x.week), datasets: [{ label: 'Target', data: DATA.weekly.map(x=>x.target/100000), backgroundColor: '#94a3b8' }, { label: 'Achieved', data: DATA.weekly.map(x=>x.achieved/100000), backgroundColor: '#4f46e5' }] }, options: baseOpt }));
+
+      const l = document.getElementById('l2lChart');
+      if (l) {
+        const s = DATA.l2l[0];
+        if (s) charts.push(new Chart(l, { type: 'bar', data: { labels: ['LY Same Days', 'LM Same Days', 'MTD This Year'], datasets: [{ label: 'Sales (₹ Lakhs)', data: [s.ly/100000, s.lm/100000, s.mtd/100000], backgroundColor: ['#64748b','#0ea5e9','#10b981'] }] }, options: baseOpt }));
+      }
+
+      const d = document.getElementById('divChart');
+      if (d) charts.push(new Chart(d, { type: 'bar', data: { labels: DATA.divisions.map(x=>x.name), datasets: [{ label: 'Sale %', data: DATA.divisions.map(x=>x.salePct), backgroundColor: '#4f46e5' }, { label: 'Stock %', data: DATA.divisions.map(x=>x.stockPct), backgroundColor: '#94a3b8' }] }, options: baseOpt }));
+
+      const g = document.getElementById('genderChart');
+      if (g) charts.push(new Chart(g, { type: 'doughnut', data: { labels: DATA.genders.map(x=>x.name), datasets: [{ data: DATA.genders.map(x=>x.salePct), backgroundColor: ['#4f46e5','#ec4899','#f59e0b','#14b8a6'] }] }, options: { plugins: { legend: { position: 'bottom', labels: { color: cc.text, font: { size: 10 } } } } } }));
+
+      const stc = document.getElementById('stockChart');
+      if (stc) charts.push(new Chart(stc, { type: 'bar', data: { labels: ['Fast Moving', 'Slow Moving'], datasets: [{ label: '60D Sale Share %', data: [DATA.stock.fast.saleShare, DATA.stock.slow.saleShare], backgroundColor: '#10b981' }, { label: 'Closing SOH Share %', data: [DATA.stock.fast.sohShare, DATA.stock.slow.sohShare], backgroundColor: '#f59e0b' }] }, options: baseOpt }));
+
+      const sd = document.getElementById('staffDayChart');
+      if (sd) {
+        const rows = DATA.teamDaywise[selectedStaff] || [];
+        charts.push(new Chart(sd, { type: 'bar', data: { labels: rows.map(x=>x.date), datasets: [{ label: 'Target', data: rows.map(x=>x.target), backgroundColor: '#94a3b8' }, { label: 'Sale', data: rows.map(x=>x.sale), backgroundColor: '#10b981' }] }, options: baseOpt }));
+      }
+
+      const a = document.getElementById('amsChart');
+      if (a) {
+        const brands = DATA.competitors.filter(x=>!x.brand.includes('TOTAL'));
+        charts.push(new Chart(a, { type: 'bar', data: { labels: brands.map(x=>x.brand.replace(' (us)','')), datasets: [{ label: 'AMS (₹ Lakhs/mo)', data: brands.map(x=>x.ams/100000), backgroundColor: brands.map(x=>x.brand.includes('Skechers')?'#4f46e5':'#64748b') }] }, options: baseOpt }));
+      }
+
+      const cd = document.getElementById('compDayChart');
+      if (cd) charts.push(new Chart(cd, { type: 'line', data: { labels: DATA.compDaywise.map(x=>x.date), datasets: [
+        { label: 'Skechers', data: DATA.compDaywise.map(x=>x.Skechers), borderColor: '#4f46e5', tension: 0.3 },
+        { label: 'Reebok', data: DATA.compDaywise.map(x=>x.Reebok), borderColor: '#d97706', tension: 0.3 },
+        { label: 'Adidas', data: DATA.compDaywise.map(x=>x.Adidas), borderColor: '#059669', tension: 0.3 },
+        { label: 'Asics', data: DATA.compDaywise.map(x=>x.Asics), borderColor: '#db2777', tension: 0.3 }
+      ] }, options: baseOpt }));
+    }
+
+    render();
+  </script>
+</body>
+</html>
