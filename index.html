@@ -31,6 +31,10 @@
       <label class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white cursor-pointer hover:bg-emerald-700">Upload Excel
         <input type="file" accept=".xlsx,.xls" class="hidden" onchange="handleExcelUpload(event)" />
       </label>
+      <button onclick="copyClosingMessage()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 flex items-center gap-1">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        <span>WhatsApp Summary</span>
+      </button>
       <button onclick="openOneDriveModal()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-sky-600 text-white hover:bg-sky-700">OneDrive</button>
     </div>
   </div>
@@ -48,6 +52,9 @@
       </div>
       <div class="flex items-center gap-1.5">
         <button onclick="toggleTheme()" id="btnThemeMob" class="md:hidden p-1.5 rounded-lg bg-white/15 active:bg-white/25" aria-label="Toggle theme"></button>
+        <button onclick="copyClosingMessage()" class="md:hidden p-1.5 rounded-lg bg-emerald-600/90 text-white active:bg-emerald-700" title="Copy WhatsApp Closing Message" aria-label="Copy Closing Message">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        </button>
         <button onclick="openOneDriveModal()" class="md:hidden px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-sky-500 text-white active:bg-sky-600">OneDrive</button>
         <label class="px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-emerald-500 text-white cursor-pointer active:bg-emerald-600">+ XLSX
           <input type="file" accept=".xlsx,.xls" class="hidden" onchange="handleExcelUpload(event)" />
@@ -178,23 +185,245 @@
     function handleExcelUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel parser still loading — please retry in a moment.');
+        e.target.value = '';
+        return;
+      }
       const reader = new FileReader();
       reader.onload = (ev) => {
-        const wb = XLSX.read(ev.target.result, { type: 'array' });
-        parseWorkbook(wb);
-        showToast('Updated from ' + file.name);
+        try {
+          const wb = XLSX.read(ev.target.result, { type: 'array', cellDates: false });
+          parseWorkbook(wb);
+        } catch (err) {
+          console.error(err);
+          showToast('Could not read Excel file: ' + (err.message || 'Invalid format'));
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.onerror = () => {
+        showToast('Failed to read file from device.');
+        e.target.value = '';
       };
       reader.readAsArrayBuffer(file);
     }
 
-    function parseWorkbook(wb) {
-      const dash = wb.Sheets['Dashboard'];
-      if (dash) {
-        const rows = XLSX.utils.sheet_to_json(dash, { header: 1 });
-        if (rows[4] && rows[4][1]) DATA.kpis.mtdSales = Number(rows[4][1]) || DATA.kpis.mtdSales;
-        if (rows[4] && rows[4][10]) DATA.kpis.daySale = Number(rows[4][10]) || DATA.kpis.daySale;
+    function sn(v, dec = 2) {
+      if (v === null || v === undefined || v === '') return 0;
+      const num = typeof v === 'number' ? v : parseFloat(String(v).replace(/[^0-9.-]/g, ''));
+      if (isNaN(num)) return 0;
+      const f = Math.pow(10, dec);
+      return Math.round(num * f) / f;
+    }
+
+    function ss(v) {
+      return v === null || v === undefined ? '' : String(v).trim();
+    }
+
+    function excelDateToLabel(val) {
+      if (!val) return { date: '', day: '' };
+      let d = null;
+      if (typeof val === 'number') {
+        // Excel serial date
+        d = new Date(Math.round((val - 25569) * 86400 * 1000));
+      } else {
+        const parsed = new Date(val);
+        if (!isNaN(parsed)) d = parsed;
       }
+      if (!d) return { date: ss(val), day: '' };
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+      const dd = String(d.getUTCDate()).padStart(2, '0');
+      return { date: `${dd}-${months[d.getUTCMonth()]}`, day: days[d.getUTCDay()], full: `${dd} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()} (${days[d.getUTCDay()]})` };
+    }
+
+    function parseWorkbook(wb) {
+      const updated = [];
+
+      // 1. Dashboard Sheet (KPIs, Header Date, L2L, Staff Summary, Competitor Snapshot)
+      const getSheet = (target) => {
+        const norm = (s) => String(s || '').trim().toLowerCase();
+        const key = wb.SheetNames.find(n => norm(n) === norm(target));
+        return key ? wb.Sheets[key] : null;
+      };
+      const dash = getSheet('Dashboard');
+      if (dash) {
+        const rows = XLSX.utils.sheet_to_json(dash, { header: 1, raw: true });
+        if (rows[1]) {
+          const dtInfo = excelDateToLabel(rows[1][2]);
+          if (dtInfo.full) DATA.reportDate = dtInfo.full;
+          if (rows[1][10]) DATA.dayOfMonth = ss(rows[1][10]);
+          if (rows[1][13] !== undefined) DATA.daysLeft = Math.round(sn(rows[1][13], 0));
+          const hdrEl = document.getElementById('hdrDate');
+          if (hdrEl) hdrEl.textContent = `${DATA.reportDate} · Day ${DATA.dayOfMonth}`;
+        }
+        if (rows[4]) {
+          if (rows[4][1]) DATA.kpis.mtdSales = sn(rows[4][1], 1);
+          if (rows[4][4]) DATA.kpis.trending = sn(rows[4][4], 1);
+          if (rows[4][7]) DATA.kpis.balance = sn(rows[4][7], 1);
+          if (rows[4][10]) DATA.kpis.daySale = sn(rows[4][10], 0);
+          if (rows[4][13]) DATA.kpis.atv = sn(rows[4][13], 0);
+          if (rows[4][16]) DATA.kpis.upt = sn(rows[4][16], 2);
+          if (rows[4][18]) DATA.kpis.conv = sn(rows[4][18] * 100, 2);
+          if (rows[4][20]) DATA.kpis.asp = sn(rows[4][20], 0);
+        }
+        // Period KPI Matrix (rows 10=DAY, 11=WTD, 12=MTD)
+        [['DAY', 10], ['WTD', 11], ['MTD', 12]].forEach(([key, r]) => {
+          if (rows[r] && rows[r][3] !== undefined) {
+            DATA.periods[key] = {
+              target: sn(rows[r][3], 0), sales: sn(rows[r][4], 0), ach: sn(rows[r][5] * 100, 1),
+              bills: Math.round(sn(rows[r][7], 0)), qty: Math.round(sn(rows[r][8], 0)), walkins: Math.round(sn(rows[r][9], 0)),
+              conv: sn(rows[r][10] * 100, 2), atv: sn(rows[r][11], 0), asp: sn(rows[r][12], 0), upt: sn(rows[r][13], 2),
+              fwQty: Math.round(sn(rows[r][14], 0)), fupt: sn(rows[r][16], 2), sfr: sn(rows[r][18] * 100, 1), afr: sn(rows[r][20] * 100, 1)
+            };
+          }
+        });
+        // L2L rows (19..30)
+        const l2lNew = [];
+        for (let r = 19; r <= 30; r++) {
+          const kpi = rows[r] && ss(rows[r][1]);
+          if (!kpi) continue;
+          l2lNew.push({
+            kpi,
+            mtd: sn(rows[r][3], 2), lm: sn(rows[r][4], 2), momPct: sn(rows[r][6] * 100, 1),
+            ly: sn(rows[r][7], 2), l2lPct: sn(rows[r][8] * 100, 1),
+            wtd: sn(rows[r][9], 2), lw: sn(rows[r][10], 2), wowPct: sn(rows[r][11] * 100, 1),
+            day: sn(rows[r][12], 2), dayLw: sn(rows[r][13], 2), dayVsLwPct: sn(rows[r][14] * 100, 1),
+          });
+        }
+        if (l2lNew.length) DATA.l2l = l2lNew;
+        // Staff Summary (rows 76..81)
+        const staffNew = [];
+        for (let r = 76; r <= 81; r++) {
+          const nm = rows[r] && ss(rows[r][1]);
+          if (!nm) continue;
+          staffNew.push({
+            name: nm, monthTarget: sn(rows[r][3], 0), mtdTarget: sn(rows[r][4], 0), mtdSale: sn(rows[r][5], 1),
+            ach: sn(rows[r][6] * 100, 1), daySale: sn(rows[r][7], 0), bills: Math.round(sn(rows[r][8], 0)),
+            qty: Math.round(sn(rows[r][9], 0)), atv: sn(rows[r][10], 0), asp: sn(rows[r][11], 0), upt: sn(rows[r][12], 2),
+            fwQty: Math.round(sn(rows[r][13], 0)), fupt: sn(rows[r][14], 2), appQty: Math.round(sn(rows[r][15], 0)),
+            afr: sn(rows[r][16] * 100, 1), accQty: Math.round(sn(rows[r][17], 0)), sfr: sn(rows[r][18] * 100, 1),
+            share: sn(rows[r][19] * 100, 1), trending: sn(rows[r][20], 0), balance: sn(rows[r][21], 0),
+          });
+        }
+        if (staffNew.length) DATA.staff = staffNew;
+        // Competitor Snapshot (rows 45..52)
+        const compNew = [];
+        for (let r = 45; r <= 52; r++) {
+          const b = rows[r] && ss(rows[r][11]);
+          if (!b) continue;
+          compNew.push({
+            brand: b, sqft: sn(rows[r][13], 0), day: sn(rows[r][14], 0), mtd: sn(rows[r][15], 0),
+            share: sn(rows[r][16] * 100, 1), mtdPsf: sn(rows[r][17], 0), ytd: sn(rows[r][18], 0),
+            ams: sn(rows[r][19], 0), spsft: sn(rows[r][20], 0), amsVsUs: sn(rows[r][21] * 100, 1),
+          });
+        }
+        if (compNew.length) DATA.competitors = compNew;
+        updated.push('Dashboard');
+      }
+
+      // 2. S Day wise (Team Day-Wise Sales)
+      const sday = getSheet('S Day wise');
+      if (sday) {
+        const rows = XLSX.utils.sheet_to_json(sday, { header: 1, raw: true });
+        const staffMap = [['Suresh K', 1], ['Mickel', 12], ['Adil', 23], ['Amer', 34], ['Srividhya', 45], ['Prashanth', 56]];
+        staffMap.forEach(([name, col]) => {
+          const list = [];
+          for (let r = 2; r <= 32; r++) {
+            const cellDt = rows[r] && rows[r][col];
+            if (!cellDt || ss(cellDt).toLowerCase() === 'total') break;
+            const info = excelDateToLabel(cellDt);
+            const sale = sn(rows[r][col+3], 0);
+            if (!info.date) continue;
+            list.push({
+              date: info.date, day: ss(rows[r][col+1]).slice(0,3) || info.day,
+              target: sn(rows[r][col+2], 0), sale, ach: sn(rows[r][col+4] * 100, 1),
+              bills: Math.round(sn(rows[r][col+5], 0)), qty: Math.round(sn(rows[r][col+6], 0)),
+              fw: Math.round(sn(rows[r][col+7], 0)), app: Math.round(sn(rows[r][col+8], 0)), acc: Math.round(sn(rows[r][col+9], 0)),
+            });
+          }
+          if (list.length) DATA.teamDaywise[name] = list;
+        });
+        updated.push('Team');
+      }
+
+      // 3. CLOSING MSG (Competitor Day-Wise All 7 Brands)
+      const cm = getSheet('CLOSING MSG');
+      if (cm) {
+        const rows = XLSX.utils.sheet_to_json(cm, { header: 1, raw: true });
+        const list = [];
+        for (let r = 3; r <= 33; r++) {
+          const cellDt = rows[r] && rows[r][21];
+          if (!cellDt || ss(cellDt).toUpperCase() === 'TOTAL') break;
+          const info = excelDateToLabel(cellDt);
+          const skx = Math.round(sn(rows[r][22], 0));
+          if (skx === 0 && Math.round(sn(rows[r][28], 0)) === 0) continue; // skip future blank days
+          list.push({
+            date: info.date, day: info.day,
+            Skechers: skx, Reebok: Math.round(sn(rows[r][23], 0)), Adidas: Math.round(sn(rows[r][24], 0)),
+            Asics: Math.round(sn(rows[r][25], 0)), Puma: Math.round(sn(rows[r][26], 0)),
+            NewBalance: Math.round(sn(rows[r][27], 0)), Nike: Math.round(sn(rows[r][28], 0)),
+          });
+        }
+        if (list.length) { DATA.compDaywise = list; updated.push('Compete'); }
+      }
+
       render();
+      showToast(updated.length ? `Synced: ${updated.join(', ')}` : 'Workbook loaded (no matching sheets found)');
+      if (!updated.length) console.warn('Available sheets:', wb.SheetNames);
+    }
+
+    function buildClosingText() {
+      const k = DATA.kpis;
+      const s = DATA.l2l[0] || {};
+      const topStaff = [...DATA.staff].sort((a, b) => b.daySale - a.daySale).slice(0, 3);
+      const compLines = DATA.competitors
+        .filter(c => !c.brand.includes('TOTAL'))
+        .sort((a, b) => b.day - a.day)
+        .map(c => `• ${c.brand.replace(' (us)',' (Us)')}: ${fmtINR(c.day)} (MTD ${fmtL(c.mtd)})`)
+        .join('\n');
+
+      return [
+        `*SKECHERS LAKESHORE MALL — CLOSING UPDATE*`,
+        `📅 ${DATA.reportDate} | Day ${DATA.dayOfMonth} (${DATA.daysLeft} days left)`,
+        ``,
+        `*STORE KPIs*`,
+        `• Day Sale: ${fmtINR(k.daySale)} (Tgt ${fmtINR(k.dayTarget)})`,
+        `• MTD Sale: ${fmtINR(k.mtdSales)} (${((k.mtdSales / k.monthTarget) * 100).toFixed(1)}% of ${fmtL(k.monthTarget)})`,
+        `• Trending: ${fmtINR(k.trending)} | Balance: ${fmtINR(k.balance)}`,
+        `• Req/Day: ${fmtINR(k.reqPerDay)} (90% rule: ${fmtINR(k.req90PerDay)})`,
+        `• Bills: ${k.bills} | Qty: ${k.qty} | Walk-ins: ${k.walkins}`,
+        `• Conv: ${k.conv}% | ATV: ${fmtINR(k.atv)} | UPT: ${k.upt} | ASP: ${fmtINR(k.asp)}`,
+        `• L2L (vs LY): ${s.l2lPct >= 0 ? '+' : ''}${s.l2lPct}% | WoW: ${s.wowPct >= 0 ? '+' : ''}${s.wowPct}%`,
+        ``,
+        `*TOP DAY PERFORMERS*`,
+        ...topStaff.map((p, i) => `${i + 1}. ${p.name}: ${fmtINR(p.daySale)} (MTD ${p.ach}%)`),
+        ``,
+        `*COMPETITOR DAY / MTD*`,
+        compLines
+      ].join('\n');
+    }
+
+    function copyClosingMessage() {
+      const text = buildClosingText();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast('WhatsApp closing summary copied!'))
+          .catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('WhatsApp closing summary copied!');
     }
 
     function switchTab(tab) {
