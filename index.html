@@ -9,6 +9,22 @@
   <script src="https://cdn.tailwindcss.com"></script>
 
   <!-- Shareable Daily Card Modal -->
+
+  <!-- Manage Team Photos Modal -->
+  <div id="teamPhotosModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl max-h-[80vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-sm">Manage Team Photos</h2>
+        <button onclick="closeTeamPhotosModal()" class="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
+      </div>
+      <p class="text-[11px] text-slate-500 dark:text-slate-400">Upload or remove associate photos here. Pictures are saved in your browser so your Team tab stays clean and clutter-free.</p>
+      <div id="teamPhotosBody" class="space-y-2"></div>
+      <div class="flex justify-end pt-2 border-t dark:border-slate-700">
+        <button onclick="closeTeamPhotosModal()" class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white">Done</button>
+      </div>
+    </div>
+  </div>
+
   <div id="dailyCardModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-4 space-y-3 shadow-2xl">
       <div class="flex items-center justify-between">
@@ -52,7 +68,7 @@
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
         <span>WhatsApp Summary</span>
       </button>
-      <button onclick="openDailyCardModal()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-violet-600 text-white hover:bg-violet-700">Daily Card</button>
+      <button onclick="openShareCardForTab(currentTab)" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-violet-600 text-white hover:bg-violet-700">Share Card</button>
       <button onclick="clearExcelData()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 hover:bg-rose-100">Clear Sheet</button>
     </div>
   </div>
@@ -66,7 +82,7 @@
     <header class="sticky top-0 z-30 safe-top pb-3 px-4 bg-indigo-700 dark:bg-indigo-950 text-white flex items-center justify-between shadow-sm">
       <div class="min-w-0 pr-2">
         <h1 class="font-bold text-sm leading-tight truncate">Lakeshore Mall Hyderabad</h1>
-        <p id="hdrDate" class="text-[11px] text-indigo-200 truncate">No sheet loaded · v18</p>
+        <p id="hdrDate" class="text-[11px] text-indigo-200 truncate">No sheet loaded · v19</p>
       </div>
       <div class="relative shrink-0">
         <button id="menuToggleBtn" onclick="toggleAppMenu(event)" class="p-2 rounded-lg bg-white/15 hover:bg-white/25 active:bg-white/30 text-white" aria-label="Open menu" aria-expanded="false">
@@ -87,9 +103,13 @@
             <svg class="w-4 h-4 text-emerald-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             <span>WhatsApp Summary</span>
           </button>
-          <button onclick="closeAppMenu(); openDailyCardModal()" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
+          <button onclick="closeAppMenu(); openShareCardForTab(currentTab)" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
             <svg class="w-4 h-4 text-violet-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-            <span>Daily Closing Card</span>
+            <span>Share Page Card (PNG)</span>
+          </button>
+          <button onclick="closeAppMenu(); openTeamPhotosModal()" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
+            <svg class="w-4 h-4 text-indigo-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <span>Manage Team Photos</span>
           </button>
           <button onclick="toggleTheme(); closeAppMenu()" id="menuThemeBtn" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
             <span id="menuThemeIcon" class="shrink-0"></span>
@@ -207,14 +227,14 @@
     let LAST_AUDIT = { source: '', time: '', sheets: [], diag: null };
 
     try {
-      const savedData = localStorage.getItem('lakeshore_uploaded_data_v18');
+      const savedData = localStorage.getItem('lakeshore_uploaded_data_v19');
       if (savedData) {
         const parsed = JSON.parse(savedData);
         if (parsed && parsed.hasData) DATA = parsed;
       }
       const savedPhotos = localStorage.getItem('lakeshore_staff_photos');
       if (savedPhotos) STAFF_PHOTOS = JSON.parse(savedPhotos);
-      const savedAudit = localStorage.getItem('lakeshore_audit_v18');
+      const savedAudit = localStorage.getItem('lakeshore_audit_v19');
       if (savedAudit) LAST_AUDIT = JSON.parse(savedAudit);
     } catch (e) { console.warn('Could not restore saved state', e); }
 
@@ -249,22 +269,13 @@
       return Number(val).toLocaleString('en-IN');
     }
 
-    function avatarHTML(name, size = 'w-9 h-9', showUpload = false) {
+    function avatarHTML(name, size = 'w-12 h-12', _unused = false) {
       if (!name) return `<div class="${size} rounded-full bg-slate-200 dark:bg-slate-700 shrink-0"></div>`;
       const photo = STAFF_PHOTOS[name];
       const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
-      const inner = photo
-        ? `<img src="${photo}" alt="${name}" class="${size} rounded-full object-cover border border-indigo-200 dark:border-indigo-700 shrink-0" />`
-        : `<div class="${size} rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-200 font-bold text-[11px] flex items-center justify-center border border-indigo-200 dark:border-indigo-700 shrink-0">${initials}</div>`;
-      if (!showUpload) return inner;
-      return `<div class="relative shrink-0 inline-flex items-center">
-        <label class="relative cursor-pointer shrink-0" title="Upload photo for ${name}">
-          ${inner}
-          <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-indigo-600 text-white text-[9px] flex items-center justify-center shadow">+</span>
-          <input type="file" accept="image/*" class="sr-only" onchange="uploadStaffPhoto(event, '${name.replace(/'/g, "\\'")}')" />
-        </label>
-        ${photo ? `<button onclick="removeStaffPhoto('${name.replace(/'/g, "\\'")}')" title="Remove photo" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] leading-none flex items-center justify-center shadow">×</button>` : ''}
-      </div>`;
+      return photo
+        ? `<img src="${photo}" alt="${name}" class="${size} rounded-full object-cover border-2 border-indigo-200 dark:border-indigo-700 shadow-sm shrink-0" />`
+        : `<div class="${size} rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-200 font-bold text-xs flex items-center justify-center border-2 border-indigo-200 dark:border-indigo-700 shadow-sm shrink-0">${initials}</div>`;
     }
 
     function uploadStaffPhoto(e, name) {
@@ -381,8 +392,8 @@
       DATA = emptyData();
       LAST_AUDIT = { source: '', time: '', sheets: [] };
       selectedStaff = '';
-      localStorage.removeItem('lakeshore_uploaded_data_v18');
-      localStorage.removeItem('lakeshore_audit_v18');
+      localStorage.removeItem('lakeshore_uploaded_data_v19');
+      localStorage.removeItem('lakeshore_audit_v19');
       closeAuditModal();
       updateSyncBanner();
       render();
@@ -419,13 +430,13 @@
       const statusEl = document.getElementById('syncStatusText');
       const clearBtn = document.getElementById('btnClearMob');
       if (DATA.hasData && LAST_AUDIT.source) {
-        if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v18`;
+        if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v19`;
         const todayStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
         const isStale = LAST_AUDIT.date && LAST_AUDIT.date !== todayStr;
         if (statusEl) statusEl.innerHTML = `${isStale ? '<span class="px-1.5 py-0.5 mr-1 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 font-bold text-[9px]">CACHED</span>' : ''}<b>${LAST_AUDIT.source}</b> · ${LAST_AUDIT.time}`;
         if (clearBtn) clearBtn.classList.remove('hidden');
       } else {
-        if (hdrEl) hdrEl.textContent = `No sheet loaded · v18`;
+        if (hdrEl) hdrEl.textContent = `No sheet loaded · v19`;
         if (statusEl) statusEl.innerHTML = `Empty mode · Tap <b>⋮ Menu</b> to upload Excel`;
         if (clearBtn) clearBtn.classList.add('hidden');
       }
@@ -747,8 +758,8 @@
         };
         LAST_AUDIT = { source: fileName, time: nowStr, date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }), sheets: updated.map(u => `${u} ✓`), diag: null };
         try {
-          localStorage.setItem('lakeshore_uploaded_data_v18', JSON.stringify(DATA));
-          localStorage.setItem('lakeshore_audit_v18', JSON.stringify(LAST_AUDIT));
+          localStorage.setItem('lakeshore_uploaded_data_v19', JSON.stringify(DATA));
+          localStorage.setItem('lakeshore_audit_v19', JSON.stringify(LAST_AUDIT));
         } catch (e) {}
         if (!next.kpis.mtdSales || next.kpis.mtdSales === 0) {
           showToast('Warning: Formula cache is 0 — open & Save in Excel desktop first');
@@ -781,7 +792,7 @@
     // Monthly Archive & What-If Calculator state
     let ARCHIVE = [];
     try {
-      const savedArch = localStorage.getItem('lakeshore_archive_v18');
+      const savedArch = localStorage.getItem('lakeshore_archive_v19');
       if (savedArch) ARCHIVE = JSON.parse(savedArch);
     } catch (e) {}
 
@@ -801,14 +812,14 @@
         conv: DATA.kpis.conv
       };
       ARCHIVE = [snap, ...ARCHIVE.filter(x => x.label !== label)].slice(0, 12);
-      try { localStorage.setItem('lakeshore_archive_v18', JSON.stringify(ARCHIVE)); } catch (e) {}
+      try { localStorage.setItem('lakeshore_archive_v19', JSON.stringify(ARCHIVE)); } catch (e) {}
       showToast(`Archived snapshot: ${label}`);
       render();
     }
 
     function deleteArchiveItem(idx) {
       ARCHIVE.splice(idx, 1);
-      try { localStorage.setItem('lakeshore_archive_v18', JSON.stringify(ARCHIVE)); } catch (e) {}
+      try { localStorage.setItem('lakeshore_archive_v19', JSON.stringify(ARCHIVE)); } catch (e) {}
       render();
     }
 
@@ -825,55 +836,141 @@
       if (elPct) elPct.textContent = DATA.kpis.monthTarget ? ((projTotal / DATA.kpis.monthTarget) * 100).toFixed(1) + '%' : '—';
     }
 
-    function openDailyCardModal() {
+    let currentShareTab = 'dashboard';
+
+    function openTeamPhotosModal() {
+      const body = document.getElementById('teamPhotosBody');
+      const names = DATA.staff.length ? DATA.staff.map(s => s.name) : Object.keys(DATA.teamDaywise || {});
+      if (!names.length) {
+        body.innerHTML = `<div class="py-6 text-center text-xs text-slate-400 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">Upload an Excel workbook first to list your team members.</div>`;
+      } else {
+        body.innerHTML = names.map(name => {
+          const hasPhoto = !!STAFF_PHOTOS[name];
+          return `<div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700">
+            ${avatarHTML(name, 'w-12 h-12')}
+            <div class="flex-1 min-w-0">
+              <div class="text-xs font-bold truncate">${name}</div>
+              <div class="text-[10px] text-slate-400">${hasPhoto ? 'Photo saved' : 'Using initials'}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <label class="px-2.5 py-1 text-[10px] font-semibold rounded-lg bg-indigo-600 text-white cursor-pointer hover:bg-indigo-700">${hasPhoto ? 'Change' : 'Add'}
+                <input type="file" accept="image/*" class="sr-only" onchange="uploadStaffPhoto(event, '${name.replace(/'/g, "\\'")}'); setTimeout(openTeamPhotosModal, 150);" />
+              </label>
+              ${hasPhoto ? `<button onclick="removeStaffPhoto('${name.replace(/'/g, "\\'")}'); openTeamPhotosModal();" class="px-2.5 py-1 text-[10px] font-semibold rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800">Remove</button>` : ''}
+            </div>
+          </div>`;
+        }).join('');
+      }
+      document.getElementById('teamPhotosModal').classList.remove('hidden');
+    }
+    function closeTeamPhotosModal() { document.getElementById('teamPhotosModal').classList.add('hidden'); }
+
+    function openDailyCardModal() { openShareCardForTab('dashboard'); }
+
+    function openShareCardForTab(tab) {
+      currentShareTab = tab || currentTab || 'dashboard';
       const k = DATA.kpis;
-      const top = [...DATA.staff].sort((a, b) => (b.daySale || 0) - (a.daySale || 0)).slice(0, 3);
+      const pDay = DATA.periods.DAY || {};
+      const pWtd = DATA.periods.WTD || {};
+      const sRow = DATA.l2l[0] || {};
       const prev = document.getElementById('dailyCardPreview');
-      prev.innerHTML = `
+      const hdr = `
         <div class="flex items-start justify-between border-b border-white/15 pb-2">
           <div>
             <div class="text-[10px] uppercase tracking-wider text-indigo-200 font-semibold">Skechers · Lakeshore Mall</div>
-            <div class="text-sm font-bold leading-tight">Daily Closing Update</div>
+            <div class="text-sm font-bold leading-tight">${
+              currentShareTab === 'dashboard' ? 'Store Performance Closing Card' :
+              currentShareTab === 'divmix' ? 'Division & Gender Mix Card' :
+              currentShareTab === 'stock' ? 'Stock Movement Health Card' :
+              currentShareTab === 'staff' ? 'Team Performance Card' :
+              'Competitor Benchmark Card'
+            }</div>
           </div>
-          <div class="text-right">
+          <div class="text-right shrink-0">
             <div class="text-[10px] text-indigo-200">${DATA.reportDate || 'No date'}</div>
-            <div class="text-[10px] font-semibold">Day ${DATA.dayOfMonth || '—'}</div>
+            <div class="text-[10px] font-semibold">${DATA.dayOfMonth ? 'Day ' + DATA.dayOfMonth : '—'}</div>
           </div>
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div class="bg-white/10 rounded-lg p-2.5">
-            <div class="text-[9px] uppercase text-indigo-200">Day Sale</div>
-            <div class="text-lg font-extrabold text-emerald-300">${fmtINR(k.daySale)}</div>
-            <div class="text-[9px] text-indigo-100">Tgt ${fmtINR(k.dayTarget)}</div>
+        </div>`;
+
+      let bodyHtml = '';
+      if (currentShareTab === 'dashboard') {
+        const mtdPct = k.monthTarget ? ((k.mtdSales / k.monthTarget) * 100).toFixed(1) + '%' : '—';
+        const dayPct = k.dayTarget ? ((k.daySale / k.dayTarget) * 100).toFixed(1) + '%' : '—';
+        bodyHtml = `
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-white/10 rounded-lg p-2.5">
+              <div class="text-[9px] uppercase text-indigo-200">Day Sale</div>
+              <div class="text-lg font-extrabold text-emerald-300">${fmtINR(k.daySale)}</div>
+              <div class="text-[9px] text-indigo-100">Tgt ${fmtINR(k.dayTarget)} · ${dayPct}</div>
+            </div>
+            <div class="bg-white/10 rounded-lg p-2.5">
+              <div class="text-[9px] uppercase text-indigo-200">MTD Sales</div>
+              <div class="text-lg font-extrabold">${fmtL(k.mtdSales)}</div>
+              <div class="text-[9px] text-indigo-100">Tgt ${fmtL(k.monthTarget)} · ${mtdPct}</div>
+            </div>
           </div>
-          <div class="bg-white/10 rounded-lg p-2.5">
-            <div class="text-[9px] uppercase text-indigo-200">MTD Sales</div>
-            <div class="text-lg font-extrabold">${fmtL(k.mtdSales)}</div>
-            <div class="text-[9px] text-indigo-100">${k.monthTarget ? ((k.mtdSales/k.monthTarget)*100).toFixed(1)+'%' : '—'} of ${fmtL(k.monthTarget)}</div>
+          <div class="grid grid-cols-2 gap-2 text-[10px]">
+            <div class="bg-white/5 rounded-lg p-2"><span class="text-indigo-200 block text-[8px] uppercase">Trending Month-End</span><b>${fmtL(k.trending)}</b></div>
+            <div class="bg-white/5 rounded-lg p-2"><span class="text-indigo-200 block text-[8px] uppercase">Balance to Target</span><b class="text-rose-300">${fmtL(k.balance)}</b></div>
           </div>
-        </div>
-        <div class="grid grid-cols-4 gap-1.5 text-center bg-white/5 rounded-lg p-2">
-          <div><div class="text-[8px] text-indigo-200">ATV</div><div class="text-xs font-bold">${fmtINR(k.atv)}</div></div>
-          <div><div class="text-[8px] text-indigo-200">UPT</div><div class="text-xs font-bold">${fmtNum(k.upt,2)}</div></div>
-          <div><div class="text-[8px] text-indigo-200">CONV</div><div class="text-xs font-bold">${fmtPct(k.conv,1)}</div></div>
-          <div><div class="text-[8px] text-indigo-200">ASP</div><div class="text-xs font-bold">${fmtINR(k.asp)}</div></div>
-        </div>
-        <div>
-          <div class="text-[9px] uppercase tracking-wide text-indigo-200 mb-1.5">Top Day Performers</div>
+          <div class="grid grid-cols-4 gap-1.5 text-center bg-white/5 rounded-lg p-2">
+            <div><div class="text-[8px] text-indigo-200">ATV</div><div class="text-xs font-bold">${fmtINR(k.atv)}</div></div>
+            <div><div class="text-[8px] text-indigo-200">UPT</div><div class="text-xs font-bold">${fmtNum(k.upt,2)}</div></div>
+            <div><div class="text-[8px] text-indigo-200">CONV</div><div class="text-xs font-bold">${fmtPct(k.conv,1)}</div></div>
+            <div><div class="text-[8px] text-indigo-200">ASP</div><div class="text-xs font-bold">${fmtINR(k.asp)}</div></div>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-center text-[10px]">
+            <div class="bg-white/10 rounded-lg p-1.5"><div class="text-[8px] text-indigo-200">Bills / Qty</div><div class="font-bold">${fmtNum(k.bills)} / ${fmtNum(k.qty)}</div></div>
+            <div class="bg-white/10 rounded-lg p-1.5"><div class="text-[8px] text-indigo-200">Walk-ins</div><div class="font-bold">${fmtNum(k.walkins)}</div></div>
+            <div class="bg-white/10 rounded-lg p-1.5"><div class="text-[8px] text-indigo-200">L2L vs LY</div><div class="font-bold text-emerald-300">${hasVal(sRow.l2lPct)?(sRow.l2lPct>=0?'+':'')+sRow.l2lPct+'%':'—'}</div></div>
+          </div>`;
+      } else if (currentShareTab === 'divmix') {
+        const divs = DATA.divWise.filter(x => !x.name.includes('TOTAL'));
+        const gens = DATA.genderWise.filter(x => !x.name.includes('TOTAL'));
+        bodyHtml = `
           <div class="space-y-1.5">
-            ${top.length ? top.map((p, i) => `
-              <div class="flex items-center gap-2 bg-white/10 rounded-lg px-2 py-1.5">
-                ${avatarHTML(p.name, 'w-7 h-7', false)}
-                <div class="flex-1 min-w-0">
-                  <div class="text-[11px] font-bold truncate">#${i+1} ${p.name}</div>
-                  <div class="text-[9px] text-indigo-200">MTD ${p.ach}%</div>
-                </div>
-                <div class="text-xs font-bold text-emerald-300">${fmtINR(p.daySale)}</div>
-              </div>
-            `).join('') : '<div class="text-[10px] text-indigo-200">Upload Excel to populate staff</div>'}
+            <div class="text-[9px] uppercase tracking-wide text-indigo-200">Division Mix (MTD)</div>
+            ${divs.length ? divs.map(d => `<div class="flex justify-between items-center bg-white/10 rounded-lg px-2.5 py-1.5 text-xs"><b>${d.name}</b><span>${fmtL(d.val)} · <b class="text-emerald-300">${d.share}%</b></span></div>`).join('') : '<div class="text-[10px] text-indigo-200">No division data loaded</div>'}
           </div>
-        </div>
-      `;
+          <div class="space-y-1.5">
+            <div class="text-[9px] uppercase tracking-wide text-indigo-200">Gender Mix (MTD)</div>
+            <div class="grid grid-cols-2 gap-1.5">${gens.length ? gens.map(g => `<div class="bg-white/5 rounded-lg p-2 text-[10px]"><div class="text-indigo-200">${g.name}</div><div class="font-bold">${fmtL(g.val)} (${g.share}%)</div></div>`).join('') : '<div class="text-[10px] text-indigo-200 col-span-2">No gender data loaded</div>'}</div>
+          </div>`;
+      } else if (currentShareTab === 'stock') {
+        const st = DATA.stock;
+        bodyHtml = `
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-white/10 rounded-lg p-2.5"><div class="text-[9px] uppercase text-emerald-200">Fast Movers</div><div class="text-xl font-extrabold text-emerald-300">${fmtNum(st.fast.count)}</div><div class="text-[9px]">${fmtL(st.fast.netSale)} · ${fmtPct(st.fast.saleShare)}</div></div>
+            <div class="bg-white/10 rounded-lg p-2.5"><div class="text-[9px] uppercase text-amber-200">Slow Movers</div><div class="text-xl font-extrabold text-amber-300">${fmtNum(st.slow.count)}</div><div class="text-[9px]">${fmtNum(st.slow.closeSoh)} SOH · ${fmtPct(st.slow.sohShare)}</div></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-rose-500/20 border border-rose-400/30 rounded-lg p-2 text-center"><div class="text-[8px] uppercase text-rose-200">Fast Stockouts</div><div class="text-base font-bold text-rose-300">${fmtNum(st.stockoutFast)}</div></div>
+            <div class="bg-white/5 rounded-lg p-2 text-center"><div class="text-[8px] uppercase text-indigo-200">60D Net Sales</div><div class="text-base font-bold">${fmtL(st.total60dSale)}</div></div>
+          </div>`;
+      } else if (currentShareTab === 'staff') {
+        const list = [...DATA.staff].sort((a, b) => (b.mtdSale || 0) - (a.mtdSale || 0));
+        bodyHtml = `<div class="space-y-1.5">${list.length ? list.map((s, i) => `
+          <div class="flex items-center gap-2 bg-white/10 rounded-lg px-2 py-1.5">
+            ${avatarHTML(s.name, 'w-8 h-8')}
+            <div class="flex-1 min-w-0">
+              <div class="text-[11px] font-bold truncate">#${i+1} ${s.name}</div>
+              <div class="text-[9px] text-indigo-200">Day ${fmtINR(s.daySale)} · UPT ${s.upt}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-xs font-bold">${fmtL(s.mtdSale)}</div>
+              <div class="text-[9px] text-emerald-300">${s.ach}%</div>
+            </div>
+          </div>`).join('') : '<div class="text-[10px] text-indigo-200">No staff data loaded</div>'}</div>`;
+      } else if (currentShareTab === 'compete') {
+        const brands = DATA.competitors.filter(c => !c.brand.includes('TOTAL')).sort((a, b) => (b.mtd || 0) - (a.mtd || 0));
+        bodyHtml = `<div class="space-y-1">${brands.length ? brands.map(c => `
+          <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg ${c.brand.includes('Skechers') ? 'bg-indigo-500/40 border border-indigo-300/40 font-bold' : 'bg-white/5'} text-[11px]">
+            <span>${c.brand.replace(' (us)',' (Us)')}</span>
+            <span>${fmtINR(c.day)} <span class="text-indigo-200 text-[9px]">· MTD ${fmtL(c.mtd)} (${c.share}%)</span></span>
+          </div>`).join('') : '<div class="text-[10px] text-indigo-200">No competitor data loaded</div>'}</div>`;
+      }
+
+      prev.innerHTML = hdr + bodyHtml;
       document.getElementById('dailyCardModal').classList.remove('hidden');
     }
     function closeDailyCardModal() { document.getElementById('dailyCardModal').classList.add('hidden'); }
@@ -886,7 +983,7 @@
       }
       html2canvas(node, { scale: 2, backgroundColor: null }).then(canvas => {
         const a = document.createElement('a');
-        a.download = `Lakeshore_Closing_${(DATA.reportDate || 'Card').replace(/[^a-zA-Z0-9]/g,'_')}.png`;
+        a.download = `Lakeshore_${currentShareTab}_${(DATA.reportDate || 'Card').replace(/[^a-zA-Z0-9]/g,'_')}.png`;
         a.href = canvas.toDataURL('image/png');
         a.click();
         showToast('Daily Card image saved!');
@@ -1011,7 +1108,7 @@
         <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700 space-y-2.5">
           <div class="flex items-center justify-between">
             <h3 class="text-xs font-bold">What-If Target Calculator</h3>
-            <button onclick="openDailyCardModal()" class="px-2.5 py-1 text-[10px] font-semibold rounded-md bg-violet-600 text-white">Share Daily Card</button>
+            <button onclick="openShareCardForTab('dashboard')" class="px-2.5 py-1 text-[10px] font-semibold rounded-md bg-violet-600 text-white">Share Store Card</button>
           </div>
           <div class="grid grid-cols-3 gap-2 text-[10px]">
             <div>
@@ -1143,7 +1240,7 @@
         return subBtns + `
           <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
             <div class="flex items-center justify-between mb-2 gap-2">
-              <div class="flex items-center gap-2">${avatarHTML(cur, 'w-9 h-9', !!cur)}<h3 class="text-xs font-bold">${cur || 'Select Staff'}</h3></div>
+              <div class="flex items-center gap-2">${avatarHTML(cur, 'w-12 h-12')}<h3 class="text-xs font-bold">${cur || 'Select Staff'}</h3></div>
               <select onchange="selectedStaff=this.value;render()" class="text-xs rounded border border-slate-300 dark:border-slate-600 bg-transparent px-2 py-1 font-semibold">${names.length ? names.map(n => `<option value="${n}" ${n===cur?'selected':''}>${n}</option>`).join('') : `<option>No data</option>`}</select>
             </div>
             ${rows.length ? `<canvas id="staffDayChart" height="145"></canvas>` : `<div class="h-24 flex items-center justify-center rounded-lg border border-dashed border-slate-300 dark:border-slate-700 text-[10px] text-slate-400">Daily chart populates after upload</div>`}
@@ -1154,7 +1251,7 @@
         <div class="space-y-2">
           ${DATA.staff.length ? DATA.staff.map((s, i) => `<div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
             <div class="flex items-center gap-2.5">
-              ${avatarHTML(s.name, 'w-11 h-11', true)}
+              ${avatarHTML(s.name, 'w-14 h-14')}
               <div class="flex-1">
                 <div class="flex justify-between items-center"><div class="font-bold text-xs">#${i+1} ${s.name}</div><span class="text-xs font-bold ${s.ach>=100?'text-emerald-600':s.ach>=70?'text-amber-500':'text-rose-500'}">${s.ach}% Ach</span></div>
                 <div class="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full mt-1 overflow-hidden"><div class="bg-indigo-600 h-full" style="width:${Math.min(100,s.ach)}%"></div></div>
