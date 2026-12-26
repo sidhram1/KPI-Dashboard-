@@ -25,6 +25,58 @@
     </div>
   </div>
 
+
+  <!-- What-If Target Calculator Modal -->
+  <div id="whatIfModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-sm">What-If Target Calculator</h2>
+        <button onclick="closeWhatIfModal()" class="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
+      </div>
+      <div id="whatIfBody" class="space-y-3"></div>
+      <div class="flex justify-end pt-2 border-t dark:border-slate-700">
+        <button onclick="closeWhatIfModal()" class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Focus Areas & Alerts Modal -->
+  <div id="alertsModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl max-h-[80vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-sm">Auto-Detected Focus Areas & Alerts</h2>
+        <button onclick="closeAlertsModal()" class="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
+      </div>
+      <div id="alertsBody" class="text-xs space-y-2"></div>
+      <div class="flex justify-end pt-2 border-t dark:border-slate-700">
+        <button onclick="closeAlertsModal()" class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backup & Month Archive Modal -->
+  <div id="backupModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl max-h-[82vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-sm">Month Archive & Backup</h2>
+        <button onclick="closeBackupModal()" class="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="saveMonthSnapshot(); openBackupModal();" class="flex-1 py-2 text-[11px] font-semibold rounded-lg bg-emerald-600 text-white">+ Archive Current Month</button>
+      </div>
+      <div id="backupArchiveList" class="space-y-1.5"></div>
+      <div class="pt-3 border-t dark:border-slate-700 space-y-2">
+        <div class="text-[11px] font-bold">Protect Team Photos & Archive</div>
+        <div class="flex gap-2">
+          <button onclick="exportBackupJSON()" class="flex-1 py-1.5 text-[11px] font-semibold rounded-lg bg-indigo-600 text-white">Export Backup (.json)</button>
+          <label class="flex-1 py-1.5 text-[11px] font-semibold rounded-lg border border-slate-300 dark:border-slate-600 text-center cursor-pointer">Restore Backup
+            <input type="file" accept=".json,application/json" class="sr-only" onchange="importBackupJSON(event)" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="dailyCardModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-4 space-y-3 shadow-2xl">
       <div class="flex items-center justify-between">
@@ -82,41 +134,67 @@
     <header class="sticky top-0 z-30 safe-top pb-3 px-4 bg-indigo-700 dark:bg-indigo-950 text-white flex items-center justify-between shadow-sm">
       <div class="min-w-0 pr-2">
         <h1 class="font-bold text-sm leading-tight truncate">Lakeshore Mall Hyderabad</h1>
-        <p id="hdrDate" class="text-[11px] text-indigo-200 truncate">No sheet loaded · v19</p>
+        <p id="hdrDate" class="text-[11px] text-indigo-200 truncate">No sheet loaded · v20</p>
       </div>
       <div class="relative shrink-0">
         <button id="menuToggleBtn" onclick="toggleAppMenu(event)" class="p-2 rounded-lg bg-white/15 hover:bg-white/25 active:bg-white/30 text-white" aria-label="Open menu" aria-expanded="false">
           <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
         </button>
-        <div id="appMenu" class="hidden absolute right-0 mt-2 w-56 rounded-xl bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 shadow-2xl border border-slate-200 dark:border-slate-700 py-1.5 z-50 text-xs font-medium">
-          <label class="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer">
+        <div id="appMenu" class="hidden absolute right-0 mt-2 w-60 rounded-xl bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 shadow-2xl border border-slate-200 dark:border-slate-700 py-1.5 z-50 text-xs font-medium max-h-[78vh] overflow-y-auto">
+          <div class="px-3.5 py-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">Data & Sync</div>
+          <label class="flex items-center gap-2.5 px-3.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer">
             <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             <span class="flex-1">Upload Excel (.xlsx)</span>
             <input type="file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="sr-only" onchange="closeAppMenu(); handleExcelUpload(event)" />
           </label>
-          <button onclick="closeAppMenu(); openAuditModal()" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
+          <button onclick="closeAppMenu(); openAuditModal()" class="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
             <svg class="w-4 h-4 text-sky-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
             <span>Sync / Sheet Audit</span>
           </button>
-          <div class="my-1 border-t border-slate-200 dark:border-slate-700"></div>
-          <button onclick="closeAppMenu(); copyClosingMessage()" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
-            <svg class="w-4 h-4 text-emerald-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            <span>WhatsApp Summary</span>
+          <button onclick="closeAppMenu(); openBackupModal()" class="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
+            <svg class="w-4 h-4 text-amber-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            <span>Backup & Month Archive</span>
           </button>
-          <button onclick="closeAppMenu(); openShareCardForTab(currentTab)" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
+
+          <div class="my-1 border-t border-slate-200 dark:border-slate-700"></div>
+          <div class="px-3.5 py-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">Daily Tools & Share</div>
+          <button onclick="closeAppMenu(); copyMorningHuddle()" class="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
+            <svg class="w-4 h-4 text-amber-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/></svg>
+            <span>Morning Huddle Brief</span>
+          </button>
+          <button onclick="closeAppMenu(); copyClosingMessage()" class="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
+            <svg class="w-4 h-4 text-emerald-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>WhatsApp Closing Msg</span>
+          </button>
+          <button onclick="closeAppMenu(); openShareCardForTab(currentTab)" class="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
             <svg class="w-4 h-4 text-violet-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
             <span>Share Page Card (PNG)</span>
           </button>
-          <button onclick="closeAppMenu(); openTeamPhotosModal()" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
+          <button onclick="closeAppMenu(); copyStockoutList()" class="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
+            <svg class="w-4 h-4 text-rose-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>Copy Stockout Reorder List</span>
+          </button>
+          <button onclick="closeAppMenu(); openWhatIfModal()" class="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
+            <svg class="w-4 h-4 text-indigo-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <span>What-If Target Calculator</span>
+          </button>
+          <button onclick="closeAppMenu(); openAlertsModal()" class="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
+            <svg class="w-4 h-4 text-orange-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span>Focus Areas & Alerts</span>
+          </button>
+
+          <div class="my-1 border-t border-slate-200 dark:border-slate-700"></div>
+          <div class="px-3.5 py-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">Settings</div>
+          <button onclick="closeAppMenu(); openTeamPhotosModal()" class="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
             <svg class="w-4 h-4 text-indigo-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
             <span>Manage Team Photos</span>
           </button>
-          <button onclick="toggleTheme(); closeAppMenu()" id="menuThemeBtn" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
+          <button onclick="toggleTheme(); closeAppMenu()" id="menuThemeBtn" class="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
             <span id="menuThemeIcon" class="shrink-0"></span>
             <span id="menuThemeText">Night Mode</span>
           </button>
           <div class="my-1 border-t border-slate-200 dark:border-slate-700"></div>
-          <button onclick="closeAppMenu(); clearExcelData()" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-left">
+          <button onclick="closeAppMenu(); clearExcelData()" class="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-left">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
             <span>Clear Excel Data</span>
           </button>
@@ -227,14 +305,14 @@
     let LAST_AUDIT = { source: '', time: '', sheets: [], diag: null };
 
     try {
-      const savedData = localStorage.getItem('lakeshore_uploaded_data_v19');
+      const savedData = localStorage.getItem('lakeshore_uploaded_data_v20');
       if (savedData) {
         const parsed = JSON.parse(savedData);
         if (parsed && parsed.hasData) DATA = parsed;
       }
       const savedPhotos = localStorage.getItem('lakeshore_staff_photos');
       if (savedPhotos) STAFF_PHOTOS = JSON.parse(savedPhotos);
-      const savedAudit = localStorage.getItem('lakeshore_audit_v19');
+      const savedAudit = localStorage.getItem('lakeshore_audit_v20');
       if (savedAudit) LAST_AUDIT = JSON.parse(savedAudit);
     } catch (e) { console.warn('Could not restore saved state', e); }
 
@@ -392,8 +470,8 @@
       DATA = emptyData();
       LAST_AUDIT = { source: '', time: '', sheets: [] };
       selectedStaff = '';
-      localStorage.removeItem('lakeshore_uploaded_data_v19');
-      localStorage.removeItem('lakeshore_audit_v19');
+      localStorage.removeItem('lakeshore_uploaded_data_v20');
+      localStorage.removeItem('lakeshore_audit_v20');
       closeAuditModal();
       updateSyncBanner();
       render();
@@ -430,13 +508,13 @@
       const statusEl = document.getElementById('syncStatusText');
       const clearBtn = document.getElementById('btnClearMob');
       if (DATA.hasData && LAST_AUDIT.source) {
-        if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v19`;
+        if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v20`;
         const todayStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
         const isStale = LAST_AUDIT.date && LAST_AUDIT.date !== todayStr;
         if (statusEl) statusEl.innerHTML = `${isStale ? '<span class="px-1.5 py-0.5 mr-1 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 font-bold text-[9px]">CACHED</span>' : ''}<b>${LAST_AUDIT.source}</b> · ${LAST_AUDIT.time}`;
         if (clearBtn) clearBtn.classList.remove('hidden');
       } else {
-        if (hdrEl) hdrEl.textContent = `No sheet loaded · v19`;
+        if (hdrEl) hdrEl.textContent = `No sheet loaded · v20`;
         if (statusEl) statusEl.innerHTML = `Empty mode · Tap <b>⋮ Menu</b> to upload Excel`;
         if (clearBtn) clearBtn.classList.add('hidden');
       }
@@ -758,8 +836,8 @@
         };
         LAST_AUDIT = { source: fileName, time: nowStr, date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }), sheets: updated.map(u => `${u} ✓`), diag: null };
         try {
-          localStorage.setItem('lakeshore_uploaded_data_v19', JSON.stringify(DATA));
-          localStorage.setItem('lakeshore_audit_v19', JSON.stringify(LAST_AUDIT));
+          localStorage.setItem('lakeshore_uploaded_data_v20', JSON.stringify(DATA));
+          localStorage.setItem('lakeshore_audit_v20', JSON.stringify(LAST_AUDIT));
         } catch (e) {}
         if (!next.kpis.mtdSales || next.kpis.mtdSales === 0) {
           showToast('Warning: Formula cache is 0 — open & Save in Excel desktop first');
@@ -792,7 +870,7 @@
     // Monthly Archive & What-If Calculator state
     let ARCHIVE = [];
     try {
-      const savedArch = localStorage.getItem('lakeshore_archive_v19');
+      const savedArch = localStorage.getItem('lakeshore_archive_v20');
       if (savedArch) ARCHIVE = JSON.parse(savedArch);
     } catch (e) {}
 
@@ -812,14 +890,14 @@
         conv: DATA.kpis.conv
       };
       ARCHIVE = [snap, ...ARCHIVE.filter(x => x.label !== label)].slice(0, 12);
-      try { localStorage.setItem('lakeshore_archive_v19', JSON.stringify(ARCHIVE)); } catch (e) {}
+      try { localStorage.setItem('lakeshore_archive_v20', JSON.stringify(ARCHIVE)); } catch (e) {}
       showToast(`Archived snapshot: ${label}`);
       render();
     }
 
     function deleteArchiveItem(idx) {
       ARCHIVE.splice(idx, 1);
-      try { localStorage.setItem('lakeshore_archive_v19', JSON.stringify(ARCHIVE)); } catch (e) {}
+      try { localStorage.setItem('lakeshore_archive_v20', JSON.stringify(ARCHIVE)); } catch (e) {}
       render();
     }
 
@@ -990,6 +1068,124 @@
       }).catch(() => showToast('Could not export image'));
     }
 
+
+    function copyMorningHuddle() {
+      if (!DATA.hasData) { showToast('Upload an Excel sheet first'); return; }
+      const k = DATA.kpis;
+      const reqDay = hasVal(k.balance) && DATA.daysLeft ? k.balance / Math.max(1, DATA.daysLeft) : 0;
+      const weakKpi = (k.conv !== null && k.conv < 10) ? `Conversion (${k.conv}% vs 15% target)` :
+                      (k.upt !== null && k.upt < 1.7) ? `UPT (${k.upt} vs 1.80 target)` : 'Average Transaction Value (ATV)';
+      const staffLines = DATA.staff.map(s => {
+        const bal = Math.max(0, (s.monthTarget || 0) - (s.mtdSale || 0));
+        const daily = Math.round(bal / Math.max(1, DATA.daysLeft || 1));
+        return `• ${s.name}: ${fmtINR(daily)}/day needed (${s.ach}% MTD)`;
+      }).join('\n');
+      const txt = [
+        `*MORNING HUDDLE — SKECHERS LAKESHORE MALL*`,
+        `📅 ${DATA.reportDate} | ${DATA.daysLeft || 0} days left`,
+        `🎯 Today's Chase: *${fmtINR(reqDay)}/day* (Balance ${fmtL(k.balance)})`,
+        `🔥 Focus KPI Today: *${weakKpi}*`,
+        `⚠️ Fast Stockouts: *${DATA.stock.stockoutFast || 0} articles*`,
+        ``,
+        `*TEAM DAILY TARGETS*`,
+        staffLines
+      ].join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => showToast('Morning Huddle brief copied!')).catch(() => fallbackCopy(txt));
+      else fallbackCopy(txt);
+    }
+
+    function copyStockoutList() {
+      const outs = (DATA.stock.fastArticles || []).filter(a => a.status === 'STOCKOUT');
+      if (!outs.length) { showToast(DATA.hasData ? 'No FAST stockout articles found!' : 'Upload Excel first'); return; }
+      const txt = [
+        `*URGENT STOCKOUT REORDER LIST — LAKESHORE MALL*`,
+        `(${outs.length} FAST moving articles at 0 SOH)`,
+        ...outs.map((a, i) => `${i+1}. ${a.article} (${a.dept}) — 60D: ${a.saleQty} qty / ${fmtINR(a.netSale)}`)
+      ].join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => showToast(`Copied ${outs.length} stockout articles!`)).catch(() => fallbackCopy(txt));
+      else fallbackCopy(txt);
+    }
+
+    function openWhatIfModal() {
+      const body = document.getElementById('whatIfBody');
+      const projDay = whatIf.walkins * (whatIf.conv / 100) * whatIf.atv;
+      const projTot = (DATA.kpis.mtdSales || 0) + (projDay * Math.max(1, DATA.daysLeft || 1));
+      const pct = DATA.kpis.monthTarget ? ((projTot / DATA.kpis.monthTarget) * 100).toFixed(1) + '%' : '—';
+      body.innerHTML = `
+        <div class="grid grid-cols-3 gap-2 text-[10px]">
+          <div><label class="text-slate-400">Walk-ins/day</label><input type="number" value="${whatIf.walkins}" oninput="updateWhatIf('walkins', this.value)" class="w-full mt-1 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent font-bold" /></div>
+          <div><label class="text-slate-400">Conv %</label><input type="number" step="0.1" value="${whatIf.conv}" oninput="updateWhatIf('conv', this.value)" class="w-full mt-1 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent font-bold" /></div>
+          <div><label class="text-slate-400">ATV (₹)</label><input type="number" step="100" value="${whatIf.atv}" oninput="updateWhatIf('atv', this.value)" class="w-full mt-1 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent font-bold" /></div>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 text-center bg-indigo-50 dark:bg-indigo-950/40 rounded-xl p-3">
+          <div><div class="text-[9px] text-slate-500">Proj. Day</div><div id="wiProjDay" class="text-xs font-bold text-indigo-700 dark:text-indigo-300">${fmtINR(projDay)}</div></div>
+          <div><div class="text-[9px] text-slate-500">Month-End</div><div id="wiProjTotal" class="text-xs font-bold">${fmtL(projTot)}</div></div>
+          <div><div class="text-[9px] text-slate-500">vs Target</div><div id="wiProjPct" class="text-xs font-bold text-emerald-600">${pct}</div></div>
+        </div>`;
+      document.getElementById('whatIfModal').classList.remove('hidden');
+    }
+    function closeWhatIfModal() { document.getElementById('whatIfModal').classList.add('hidden'); }
+
+    function openAlertsModal() {
+      const body = document.getElementById('alertsBody');
+      const alerts = [];
+      if (!DATA.hasData) {
+        body.innerHTML = `<div class="py-5 text-center text-slate-400">Upload an Excel workbook to generate live store alerts.</div>`;
+      } else {
+        if (DATA.stock.stockoutFast > 0) alerts.push({ color: 'rose', title: `${DATA.stock.stockoutFast} Fast-Moving Stockouts`, msg: 'Tap "Copy Stockout Reorder List" in the ⋮ menu to request urgent replenishment.' });
+        const lowStaff = DATA.staff.filter(s => s.ach < 70);
+        if (lowStaff.length) alerts.push({ color: 'amber', title: `${lowStaff.length} Staff Below 70% MTD Target`, msg: lowStaff.map(s => `${s.name} (${s.ach}%)`).join(', ') });
+        if (DATA.kpis.conv !== null && DATA.kpis.conv < 10) alerts.push({ color: 'orange', title: `Low Conversion Rate (${DATA.kpis.conv}%)`, msg: 'Below 15% store benchmark — prioritize active greeting & sizing recovery.' });
+        if (DATA.kpis.upt !== null && DATA.kpis.upt < 1.7) alerts.push({ color: 'indigo', title: `UPT Opportunity (${DATA.kpis.upt})`, msg: 'Push socks (SFR) and apparel add-ons at trial & billing counter.' });
+        if (!alerts.length) alerts.push({ color: 'emerald', title: 'All Key Metrics On Track', msg: 'No critical gaps detected in the current report.' });
+        body.innerHTML = alerts.map(a => `<div class="p-2.5 rounded-xl bg-${a.color}-50 dark:bg-${a.color}-950/30 border border-${a.color}-200 dark:border-${a.color}-800"><div class="font-bold text-${a.color}-700 dark:text-${a.color}-300">${a.title}</div><div class="text-[11px] mt-0.5 text-slate-600 dark:text-slate-300">${a.msg}</div></div>`).join('');
+      }
+      document.getElementById('alertsModal').classList.remove('hidden');
+    }
+    function closeAlertsModal() { document.getElementById('alertsModal').classList.add('hidden'); }
+
+    function openBackupModal() {
+      const list = document.getElementById('backupArchiveList');
+      list.innerHTML = ARCHIVE.length ? ARCHIVE.map((a, idx) => `
+        <div class="flex items-center justify-between text-[10px] bg-slate-50 dark:bg-slate-700/40 rounded-lg px-2.5 py-2">
+          <div><div class="font-bold">${a.label}</div><div class="text-slate-400">ATV ${fmtINR(a.atv)} · UPT ${fmtNum(a.upt,2)} · Conv ${fmtPct(a.conv,1)}</div></div>
+          <div class="flex items-center gap-2">
+            <div class="text-right"><div class="font-bold text-indigo-600 dark:text-indigo-300">${fmtL(a.mtdSales)}</div><div class="text-slate-400">${a.monthTarget ? ((a.mtdSales/a.monthTarget)*100).toFixed(1)+'%' : '—'}</div></div>
+            <button onclick="deleteArchiveItem(${idx}); openBackupModal();" class="text-rose-500 font-bold px-1">×</button>
+          </div>
+        </div>`).join('') : `<div class="text-[10px] text-slate-400 text-center py-3 border border-dashed border-slate-300 dark:border-slate-700 rounded-lg">No archived months yet.</div>`;
+      document.getElementById('backupModal').classList.remove('hidden');
+    }
+    function closeBackupModal() { document.getElementById('backupModal').classList.add('hidden'); }
+
+    function exportBackupJSON() {
+      const payload = { version: 'v20', exportedAt: new Date().toISOString(), staffPhotos: STAFF_PHOTOS, archive: ARCHIVE };
+      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Lakeshore_Backup_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      showToast('Backup JSON downloaded!');
+    }
+
+    function importBackupJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const obj = JSON.parse(ev.target.result);
+          if (obj.staffPhotos) { STAFF_PHOTOS = obj.staffPhotos; localStorage.setItem('lakeshore_staff_photos', JSON.stringify(STAFF_PHOTOS)); }
+          if (obj.archive) { ARCHIVE = obj.archive; localStorage.setItem('lakeshore_archive_v20', JSON.stringify(ARCHIVE)); }
+          showToast('Backup restored!');
+          openBackupModal();
+          render();
+        } catch (err) { showToast('Invalid backup JSON file'); }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
     function switchTab(tab) {
       currentTab = tab;
       document.querySelectorAll('.tab-btn').forEach(b => {
@@ -1102,50 +1298,6 @@
           <h3 class="text-xs font-bold mb-2">9 · YTD Sales Analysis & Snapshot</h3>
           <div class="grid grid-cols-2 gap-1.5 mb-2">${DATA.ytdSnap.length ? DATA.ytdSnap.slice(0,8).map(x => `<div class="rounded-lg bg-slate-50 dark:bg-slate-700/40 p-2"><div class="text-[9px] text-slate-500 truncate">${x.label}</div><div class="text-xs font-bold truncate">${fmtDynamic(x.label, x.value)}</div></div>`).join('') : `<div class="col-span-2 py-3 text-center text-[10px] text-slate-400 rounded-lg border border-dashed border-slate-300 dark:border-slate-700">YTD snapshot populates after upload</div>`}</div>
           <div class="overflow-x-auto"><table class="w-full text-[10px] text-left whitespace-nowrap"><thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-1.5 pr-2">Month</th><th class="pr-2">Target</th><th class="pr-2">Sales</th><th class="pr-2">Ach%</th><th class="pr-2">Bills</th><th class="pr-2">ATV</th><th>UPT</th></tr></thead><tbody>${DATA.ytdMonthly.length ? DATA.ytdMonthly.map(m => `<tr class="border-b dark:border-slate-700/50 ${m.month.includes('TOTAL')?'font-bold bg-indigo-50 dark:bg-indigo-950/30':''}"><td class="py-1.5 pr-2 font-medium">${m.month}</td><td class="pr-2">${fmtL(m.target)}</td><td class="pr-2">${fmtL(m.sales)}</td><td class="pr-2 font-semibold">${m.ach}%</td><td class="pr-2">${m.bills}</td><td class="pr-2">${fmtINR(m.atv)}</td><td>${m.upt}</td></tr>`).join('') : emptyRow(7)}</tbody></table></div>
-        </div>
-
-        <!-- Interactive What-If Target Calculator -->
-        <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xs font-bold">What-If Target Calculator</h3>
-            <button onclick="openShareCardForTab('dashboard')" class="px-2.5 py-1 text-[10px] font-semibold rounded-md bg-violet-600 text-white">Share Store Card</button>
-          </div>
-          <div class="grid grid-cols-3 gap-2 text-[10px]">
-            <div>
-              <label class="text-slate-400">Walk-ins/day</label>
-              <input type="number" value="${whatIf.walkins}" oninput="updateWhatIf('walkins', this.value)" class="w-full mt-0.5 px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-transparent font-bold" />
-            </div>
-            <div>
-              <label class="text-slate-400">Conv %</label>
-              <input type="number" step="0.1" value="${whatIf.conv}" oninput="updateWhatIf('conv', this.value)" class="w-full mt-0.5 px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-transparent font-bold" />
-            </div>
-            <div>
-              <label class="text-slate-400">ATV (₹)</label>
-              <input type="number" step="100" value="${whatIf.atv}" oninput="updateWhatIf('atv', this.value)" class="w-full mt-0.5 px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-transparent font-bold" />
-            </div>
-          </div>
-          <div class="grid grid-cols-3 gap-1.5 text-center bg-indigo-50 dark:bg-indigo-950/40 rounded-lg p-2">
-            <div><div class="text-[9px] text-slate-500">Proj. Day Sale</div><div id="wiProjDay" class="text-xs font-bold text-indigo-700 dark:text-indigo-300">${fmtINR(whatIf.walkins * (whatIf.conv/100) * whatIf.atv)}</div></div>
-            <div><div class="text-[9px] text-slate-500">Proj. Month-End</div><div id="wiProjTotal" class="text-xs font-bold">${fmtL((DATA.kpis.mtdSales||0) + (whatIf.walkins * (whatIf.conv/100) * whatIf.atv * Math.max(1, DATA.daysLeft||1)))}</div></div>
-            <div><div class="text-[9px] text-slate-500">vs Target</div><div id="wiProjPct" class="text-xs font-bold text-emerald-600">${DATA.kpis.monthTarget ? (((DATA.kpis.mtdSales||0) + (whatIf.walkins * (whatIf.conv/100) * whatIf.atv * Math.max(1, DATA.daysLeft||1))) / DATA.kpis.monthTarget * 100).toFixed(1) + '%' : '—'}</div></div>
-          </div>
-        </div>
-
-        <!-- Monthly Snapshot Archive -->
-        <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
-          <div class="flex items-center justify-between mb-2">
-            <h3 class="text-xs font-bold">Saved Month Archive</h3>
-            <button onclick="saveMonthSnapshot()" class="px-2.5 py-1 text-[10px] font-semibold rounded-md bg-emerald-600 text-white">+ Save Snapshot</button>
-          </div>
-          ${ARCHIVE.length ? `<div class="space-y-1.5">${ARCHIVE.map((a, idx) => `
-            <div class="flex items-center justify-between text-[10px] bg-slate-50 dark:bg-slate-700/40 rounded-lg px-2.5 py-1.5">
-              <div><div class="font-bold">${a.label}</div><div class="text-slate-400">ATV ${fmtINR(a.atv)} · UPT ${fmtNum(a.upt,2)} · Conv ${fmtPct(a.conv,1)}</div></div>
-              <div class="flex items-center gap-2">
-                <div class="text-right"><div class="font-bold text-indigo-600 dark:text-indigo-300">${fmtL(a.mtdSales)}</div><div class="text-slate-400">${a.monthTarget ? ((a.mtdSales/a.monthTarget)*100).toFixed(1)+'%' : '—'}</div></div>
-                <button onclick="deleteArchiveItem(${idx})" class="text-rose-500 font-bold px-1">×</button>
-              </div>
-            </div>
-          `).join('')}</div>` : `<div class="text-[10px] text-slate-400 text-center py-2">Tap <b>+ Save Snapshot</b> to archive this month for future comparisons.</div>`}
         </div>
 
         <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
