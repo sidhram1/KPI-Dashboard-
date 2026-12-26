@@ -7,9 +7,26 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Lakeshore Mall Hyderabad — Store KPIs Dashboard</title>
   <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Shareable Daily Card Modal -->
+  <div id="dailyCardModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-sm">Daily Closing Card</h2>
+        <button onclick="closeDailyCardModal()" class="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
+      </div>
+      <div id="dailyCardPreview" class="rounded-xl overflow-hidden bg-gradient-to-br from-indigo-700 via-indigo-800 to-slate-900 text-white p-4 space-y-3 shadow-lg"></div>
+      <div class="flex gap-2">
+        <button onclick="downloadDailyCardPNG()" class="flex-1 py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">Save Image (PNG)</button>
+        <button onclick="closeDailyCardModal()" class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700">Close</button>
+      </div>
+    </div>
+  </div>
+
   <script>tailwind.config = { darkMode: 'class' };</script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
     .safe-top { padding-top: max(12px, env(safe-area-inset-top)); }
@@ -35,6 +52,7 @@
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
         <span>WhatsApp Summary</span>
       </button>
+      <button onclick="openDailyCardModal()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-violet-600 text-white hover:bg-violet-700">Daily Card</button>
       <button onclick="clearExcelData()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 hover:bg-rose-100">Clear Sheet</button>
     </div>
   </div>
@@ -48,22 +66,47 @@
     <header class="sticky top-0 z-30 safe-top pb-3 px-4 bg-indigo-700 dark:bg-indigo-950 text-white flex items-center justify-between shadow-sm">
       <div class="min-w-0 pr-2">
         <h1 class="font-bold text-sm leading-tight truncate">Lakeshore Mall Hyderabad</h1>
-        <p id="hdrDate" class="text-[11px] text-indigo-200 truncate">No sheet loaded · v15</p>
+        <p id="hdrDate" class="text-[11px] text-indigo-200 truncate">No sheet loaded · v18</p>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button onclick="toggleTheme()" id="btnThemeMob" class="md:hidden p-1.5 rounded-lg bg-white/15 active:bg-white/25" aria-label="Toggle theme"></button>
-        <button onclick="copyClosingMessage()" class="md:hidden p-1.5 rounded-lg bg-indigo-500/80 text-white active:bg-indigo-600" title="Copy WhatsApp Closing Message" aria-label="Copy Closing Message">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      <div class="relative shrink-0">
+        <button id="menuToggleBtn" onclick="toggleAppMenu(event)" class="p-2 rounded-lg bg-white/15 hover:bg-white/25 active:bg-white/30 text-white" aria-label="Open menu" aria-expanded="false">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
         </button>
-        <label class="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-emerald-500 text-white cursor-pointer active:bg-emerald-600">+ XLSX
-          <input type="file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="sr-only" onchange="handleExcelUpload(event)" />
-        </label>
+        <div id="appMenu" class="hidden absolute right-0 mt-2 w-56 rounded-xl bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 shadow-2xl border border-slate-200 dark:border-slate-700 py-1.5 z-50 text-xs font-medium">
+          <label class="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer">
+            <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span class="flex-1">Upload Excel (.xlsx)</span>
+            <input type="file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="sr-only" onchange="closeAppMenu(); handleExcelUpload(event)" />
+          </label>
+          <button onclick="closeAppMenu(); openAuditModal()" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
+            <svg class="w-4 h-4 text-sky-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span>Sync / Sheet Audit</span>
+          </button>
+          <div class="my-1 border-t border-slate-200 dark:border-slate-700"></div>
+          <button onclick="closeAppMenu(); copyClosingMessage()" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
+            <svg class="w-4 h-4 text-emerald-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>WhatsApp Summary</span>
+          </button>
+          <button onclick="closeAppMenu(); openDailyCardModal()" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
+            <svg class="w-4 h-4 text-violet-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <span>Daily Closing Card</span>
+          </button>
+          <button onclick="toggleTheme(); closeAppMenu()" id="menuThemeBtn" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-700 text-left">
+            <span id="menuThemeIcon" class="shrink-0"></span>
+            <span id="menuThemeText">Night Mode</span>
+          </button>
+          <div class="my-1 border-t border-slate-200 dark:border-slate-700"></div>
+          <button onclick="closeAppMenu(); clearExcelData()" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-left">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+            <span>Clear Excel Data</span>
+          </button>
+        </div>
       </div>
     </header>
 
     <!-- Live Sync / Audit Banner -->
     <div id="syncBanner" class="mx-3 mt-2 px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-[10px] text-indigo-800 dark:text-indigo-200 flex items-center justify-between gap-2">
-      <span id="syncStatusText" class="truncate">Empty mode · Tap <b>+ XLSX</b> to load your Excel sheet</span>
+      <span id="syncStatusText" class="truncate">Empty mode · Tap <b>⋮ Menu</b> to upload Excel</span>
       <div class="flex items-center gap-2 shrink-0">
         <button onclick="openAuditModal()" class="underline font-semibold">Audit</button>
         <button onclick="clearExcelData()" id="btnClearMob" class="hidden text-rose-600 dark:text-rose-400 underline font-semibold">Remove</button>
@@ -161,17 +204,17 @@
 
     let DATA = emptyData();
     let STAFF_PHOTOS = {};
-    let LAST_AUDIT = { source: '', time: '', sheets: [] };
+    let LAST_AUDIT = { source: '', time: '', sheets: [], diag: null };
 
     try {
-      const savedData = localStorage.getItem('lakeshore_uploaded_data_v15');
+      const savedData = localStorage.getItem('lakeshore_uploaded_data_v18');
       if (savedData) {
         const parsed = JSON.parse(savedData);
         if (parsed && parsed.hasData) DATA = parsed;
       }
       const savedPhotos = localStorage.getItem('lakeshore_staff_photos');
       if (savedPhotos) STAFF_PHOTOS = JSON.parse(savedPhotos);
-      const savedAudit = localStorage.getItem('lakeshore_audit_v15');
+      const savedAudit = localStorage.getItem('lakeshore_audit_v18');
       if (savedAudit) LAST_AUDIT = JSON.parse(savedAudit);
     } catch (e) { console.warn('Could not restore saved state', e); }
 
@@ -214,11 +257,14 @@
         ? `<img src="${photo}" alt="${name}" class="${size} rounded-full object-cover border border-indigo-200 dark:border-indigo-700 shrink-0" />`
         : `<div class="${size} rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-200 font-bold text-[11px] flex items-center justify-center border border-indigo-200 dark:border-indigo-700 shrink-0">${initials}</div>`;
       if (!showUpload) return inner;
-      return `<label class="relative cursor-pointer shrink-0" title="Upload photo for ${name}">
-        ${inner}
-        <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-indigo-600 text-white text-[9px] flex items-center justify-center shadow">+</span>
-        <input type="file" accept="image/*" class="sr-only" onchange="uploadStaffPhoto(event, '${name.replace(/'/g, "\\'")}')" />
-      </label>`;
+      return `<div class="relative shrink-0 inline-flex items-center">
+        <label class="relative cursor-pointer shrink-0" title="Upload photo for ${name}">
+          ${inner}
+          <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-indigo-600 text-white text-[9px] flex items-center justify-center shadow">+</span>
+          <input type="file" accept="image/*" class="sr-only" onchange="uploadStaffPhoto(event, '${name.replace(/'/g, "\\'")}')" />
+        </label>
+        ${photo ? `<button onclick="removeStaffPhoto('${name.replace(/'/g, "\\'")}')" title="Remove photo" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] leading-none flex items-center justify-center shadow">×</button>` : ''}
+      </div>`;
     }
 
     function uploadStaffPhoto(e, name) {
@@ -250,6 +296,15 @@
       e.target.value = '';
     }
 
+    function removeStaffPhoto(name) {
+      delete STAFF_PHOTOS[name];
+      try {
+        localStorage.setItem('lakeshore_staff_photos', JSON.stringify(STAFF_PHOTOS));
+      } catch (e) {}
+      showToast(`Photo removed for ${name}`);
+      render();
+    }
+
     const SUN_SVG = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
     const MOON_SVG = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
 
@@ -276,9 +331,38 @@
       const dark = document.documentElement.classList.contains('dark');
       const btn = document.getElementById('btnTheme');
       const mob = document.getElementById('btnThemeMob');
+      const mIcon = document.getElementById('menuThemeIcon');
+      const mText = document.getElementById('menuThemeText');
       if (btn) btn.innerHTML = dark ? `${SUN_SVG}<span>Day</span>` : `${MOON_SVG}<span>Night</span>`;
       if (mob) mob.innerHTML = dark ? SUN_SVG : MOON_SVG;
+      if (mIcon) mIcon.innerHTML = dark ? SUN_SVG : MOON_SVG;
+      if (mText) mText.textContent = dark ? 'Day Mode' : 'Night Mode';
     }
+
+    function toggleAppMenu(e) {
+      if (e) e.stopPropagation();
+      const menu = document.getElementById('appMenu');
+      const btn = document.getElementById('menuToggleBtn');
+      if (!menu) return;
+      const isHidden = menu.classList.contains('hidden');
+      menu.classList.toggle('hidden');
+      if (btn) btn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+    }
+
+    function closeAppMenu() {
+      const menu = document.getElementById('appMenu');
+      const btn = document.getElementById('menuToggleBtn');
+      if (menu) menu.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('appMenu');
+      const btn = document.getElementById('menuToggleBtn');
+      if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) && (!btn || !btn.contains(e.target))) {
+        closeAppMenu();
+      }
+    });
 
     function toggleTheme() {
       document.documentElement.classList.toggle('dark');
@@ -297,8 +381,8 @@
       DATA = emptyData();
       LAST_AUDIT = { source: '', time: '', sheets: [] };
       selectedStaff = '';
-      localStorage.removeItem('lakeshore_uploaded_data_v15');
-      localStorage.removeItem('lakeshore_audit_v15');
+      localStorage.removeItem('lakeshore_uploaded_data_v18');
+      localStorage.removeItem('lakeshore_audit_v18');
       closeAuditModal();
       updateSyncBanner();
       render();
@@ -311,7 +395,7 @@
       const diffDay = hasVal(DATA.kpis.daySale) ? staffSum - DATA.kpis.daySale : null;
       const sheetsHtml = (LAST_AUDIT.sheets && LAST_AUDIT.sheets.length)
         ? `<ul class="list-disc pl-4 space-y-1">${LAST_AUDIT.sheets.map(s => `<li>${s}</li>`).join('')}</ul>`
-        : `<p class="text-slate-400">No Excel file loaded yet. Tap <b>+ XLSX</b> to upload your workbook.</p>`;
+        : `<p class="text-slate-400">No Excel file loaded yet. Tap <b>⋮ Menu → Upload Excel (.xlsx)</b>.</p>`;
       body.innerHTML = `
         <div class="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2.5 space-y-1">
           <div><b>Source:</b> ${LAST_AUDIT.source || 'None (Empty layout mode)'}</div>
@@ -324,6 +408,7 @@
           <div>Staff Sum: <b>${DATA.staff.length ? fmtINR(staffSum) : '—'}</b> vs Store Day Sale: <b>${fmtINR(DATA.kpis.daySale)}</b></div>
           <div>Variance: <b>${hasVal(diffDay) ? (diffDay >= 0 ? '+' : '') + fmtINR(diffDay) : '—'}</b></div>
         </div>
+        
       `;
       document.getElementById('auditModal').classList.remove('hidden');
     }
@@ -334,12 +419,14 @@
       const statusEl = document.getElementById('syncStatusText');
       const clearBtn = document.getElementById('btnClearMob');
       if (DATA.hasData && LAST_AUDIT.source) {
-        if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v15`;
-        if (statusEl) statusEl.innerHTML = `Live: <b>${LAST_AUDIT.source}</b> · ${LAST_AUDIT.time}`;
+        if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v18`;
+        const todayStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+        const isStale = LAST_AUDIT.date && LAST_AUDIT.date !== todayStr;
+        if (statusEl) statusEl.innerHTML = `${isStale ? '<span class="px-1.5 py-0.5 mr-1 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 font-bold text-[9px]">CACHED</span>' : ''}<b>${LAST_AUDIT.source}</b> · ${LAST_AUDIT.time}`;
         if (clearBtn) clearBtn.classList.remove('hidden');
       } else {
-        if (hdrEl) hdrEl.textContent = `No sheet loaded · v15`;
-        if (statusEl) statusEl.innerHTML = `Empty mode · Tap <b>+ XLSX</b> to load your Excel sheet`;
+        if (hdrEl) hdrEl.textContent = `No sheet loaded · v18`;
+        if (statusEl) statusEl.innerHTML = `Empty mode · Tap <b>⋮ Menu</b> to upload Excel`;
         if (clearBtn) clearBtn.classList.add('hidden');
       }
     }
@@ -649,10 +736,19 @@
         DATA = next;
         selectedStaff = DATA.staff[0]?.name || Object.keys(DATA.teamDaywise)[0] || '';
         const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-        LAST_AUDIT = { source: fileName, time: nowStr, sheets: updated.map(u => `${u} ✓`) };
+        const _dSheet = getSheet('Dashboard');
+        const _dRows = _dSheet ? sheetToMatrix(_dSheet) : [];
+        const _diag = {
+          sheetNames: wb.SheetNames.slice(0, 12),
+          dashRef: _dSheet ? (_dSheet['!ref'] || 'NO !ref') : 'MISSING',
+          row1: _dRows[1] ? { C2: _dRows[1][2], K2: _dRows[1][10], N2: _dRows[1][13] } : 'EMPTY',
+          row4: _dRows[4] ? { B5: _dRows[4][1], E5: _dRows[4][4], H5: _dRows[4][7], K5: _dRows[4][10] } : 'EMPTY',
+          b5Raw: _dSheet && _dSheet['B5'] ? { t: _dSheet['B5'].t, v: _dSheet['B5'].v, w: _dSheet['B5'].w, f: _dSheet['B5'].f ? String(_dSheet['B5'].f).slice(0,40) : null } : 'NO B5'
+        };
+        LAST_AUDIT = { source: fileName, time: nowStr, date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }), sheets: updated.map(u => `${u} ✓`), diag: null };
         try {
-          localStorage.setItem('lakeshore_uploaded_data_v15', JSON.stringify(DATA));
-          localStorage.setItem('lakeshore_audit_v15', JSON.stringify(LAST_AUDIT));
+          localStorage.setItem('lakeshore_uploaded_data_v18', JSON.stringify(DATA));
+          localStorage.setItem('lakeshore_audit_v18', JSON.stringify(LAST_AUDIT));
         } catch (e) {}
         if (!next.kpis.mtdSales || next.kpis.mtdSales === 0) {
           showToast('Warning: Formula cache is 0 — open & Save in Excel desktop first');
@@ -680,6 +776,122 @@
       else fallbackCopy(text);
     }
     function fallbackCopy(text) { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); showToast(DATA.hasData ? 'WhatsApp summary copied!' : 'Upload an Excel sheet first'); }
+
+
+    // Monthly Archive & What-If Calculator state
+    let ARCHIVE = [];
+    try {
+      const savedArch = localStorage.getItem('lakeshore_archive_v18');
+      if (savedArch) ARCHIVE = JSON.parse(savedArch);
+    } catch (e) {}
+
+    let whatIf = { walkins: 350, conv: 8.5, atv: 7500 };
+
+    function saveMonthSnapshot() {
+      if (!DATA.hasData) { showToast('Upload an Excel sheet first'); return; }
+      const label = DATA.reportDate || 'Snapshot';
+      const snap = {
+        label,
+        savedAt: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+        mtdSales: DATA.kpis.mtdSales,
+        monthTarget: DATA.kpis.monthTarget,
+        bills: DATA.kpis.bills,
+        atv: DATA.kpis.atv,
+        upt: DATA.kpis.upt,
+        conv: DATA.kpis.conv
+      };
+      ARCHIVE = [snap, ...ARCHIVE.filter(x => x.label !== label)].slice(0, 12);
+      try { localStorage.setItem('lakeshore_archive_v18', JSON.stringify(ARCHIVE)); } catch (e) {}
+      showToast(`Archived snapshot: ${label}`);
+      render();
+    }
+
+    function deleteArchiveItem(idx) {
+      ARCHIVE.splice(idx, 1);
+      try { localStorage.setItem('lakeshore_archive_v18', JSON.stringify(ARCHIVE)); } catch (e) {}
+      render();
+    }
+
+    function updateWhatIf(key, val) {
+      whatIf[key] = parseFloat(val) || 0;
+      const projDay = whatIf.walkins * (whatIf.conv / 100) * whatIf.atv;
+      const projMonthAdd = projDay * Math.max(1, DATA.daysLeft || 1);
+      const projTotal = (DATA.kpis.mtdSales || 0) + projMonthAdd;
+      const elDay = document.getElementById('wiProjDay');
+      const elTot = document.getElementById('wiProjTotal');
+      const elPct = document.getElementById('wiProjPct');
+      if (elDay) elDay.textContent = fmtINR(projDay);
+      if (elTot) elTot.textContent = fmtL(projTotal);
+      if (elPct) elPct.textContent = DATA.kpis.monthTarget ? ((projTotal / DATA.kpis.monthTarget) * 100).toFixed(1) + '%' : '—';
+    }
+
+    function openDailyCardModal() {
+      const k = DATA.kpis;
+      const top = [...DATA.staff].sort((a, b) => (b.daySale || 0) - (a.daySale || 0)).slice(0, 3);
+      const prev = document.getElementById('dailyCardPreview');
+      prev.innerHTML = `
+        <div class="flex items-start justify-between border-b border-white/15 pb-2">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-indigo-200 font-semibold">Skechers · Lakeshore Mall</div>
+            <div class="text-sm font-bold leading-tight">Daily Closing Update</div>
+          </div>
+          <div class="text-right">
+            <div class="text-[10px] text-indigo-200">${DATA.reportDate || 'No date'}</div>
+            <div class="text-[10px] font-semibold">Day ${DATA.dayOfMonth || '—'}</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-white/10 rounded-lg p-2.5">
+            <div class="text-[9px] uppercase text-indigo-200">Day Sale</div>
+            <div class="text-lg font-extrabold text-emerald-300">${fmtINR(k.daySale)}</div>
+            <div class="text-[9px] text-indigo-100">Tgt ${fmtINR(k.dayTarget)}</div>
+          </div>
+          <div class="bg-white/10 rounded-lg p-2.5">
+            <div class="text-[9px] uppercase text-indigo-200">MTD Sales</div>
+            <div class="text-lg font-extrabold">${fmtL(k.mtdSales)}</div>
+            <div class="text-[9px] text-indigo-100">${k.monthTarget ? ((k.mtdSales/k.monthTarget)*100).toFixed(1)+'%' : '—'} of ${fmtL(k.monthTarget)}</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 text-center bg-white/5 rounded-lg p-2">
+          <div><div class="text-[8px] text-indigo-200">ATV</div><div class="text-xs font-bold">${fmtINR(k.atv)}</div></div>
+          <div><div class="text-[8px] text-indigo-200">UPT</div><div class="text-xs font-bold">${fmtNum(k.upt,2)}</div></div>
+          <div><div class="text-[8px] text-indigo-200">CONV</div><div class="text-xs font-bold">${fmtPct(k.conv,1)}</div></div>
+          <div><div class="text-[8px] text-indigo-200">ASP</div><div class="text-xs font-bold">${fmtINR(k.asp)}</div></div>
+        </div>
+        <div>
+          <div class="text-[9px] uppercase tracking-wide text-indigo-200 mb-1.5">Top Day Performers</div>
+          <div class="space-y-1.5">
+            ${top.length ? top.map((p, i) => `
+              <div class="flex items-center gap-2 bg-white/10 rounded-lg px-2 py-1.5">
+                ${avatarHTML(p.name, 'w-7 h-7', false)}
+                <div class="flex-1 min-w-0">
+                  <div class="text-[11px] font-bold truncate">#${i+1} ${p.name}</div>
+                  <div class="text-[9px] text-indigo-200">MTD ${p.ach}%</div>
+                </div>
+                <div class="text-xs font-bold text-emerald-300">${fmtINR(p.daySale)}</div>
+              </div>
+            `).join('') : '<div class="text-[10px] text-indigo-200">Upload Excel to populate staff</div>'}
+          </div>
+        </div>
+      `;
+      document.getElementById('dailyCardModal').classList.remove('hidden');
+    }
+    function closeDailyCardModal() { document.getElementById('dailyCardModal').classList.add('hidden'); }
+
+    function downloadDailyCardPNG() {
+      const node = document.getElementById('dailyCardPreview');
+      if (typeof html2canvas === 'undefined') {
+        showToast('Image tool still loading — try again in a second');
+        return;
+      }
+      html2canvas(node, { scale: 2, backgroundColor: null }).then(canvas => {
+        const a = document.createElement('a');
+        a.download = `Lakeshore_Closing_${(DATA.reportDate || 'Card').replace(/[^a-zA-Z0-9]/g,'_')}.png`;
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+        showToast('Daily Card image saved!');
+      }).catch(() => showToast('Could not export image'));
+    }
 
     function switchTab(tab) {
       currentTab = tab;
@@ -793,6 +1005,50 @@
           <h3 class="text-xs font-bold mb-2">9 · YTD Sales Analysis & Snapshot</h3>
           <div class="grid grid-cols-2 gap-1.5 mb-2">${DATA.ytdSnap.length ? DATA.ytdSnap.slice(0,8).map(x => `<div class="rounded-lg bg-slate-50 dark:bg-slate-700/40 p-2"><div class="text-[9px] text-slate-500 truncate">${x.label}</div><div class="text-xs font-bold truncate">${fmtDynamic(x.label, x.value)}</div></div>`).join('') : `<div class="col-span-2 py-3 text-center text-[10px] text-slate-400 rounded-lg border border-dashed border-slate-300 dark:border-slate-700">YTD snapshot populates after upload</div>`}</div>
           <div class="overflow-x-auto"><table class="w-full text-[10px] text-left whitespace-nowrap"><thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-1.5 pr-2">Month</th><th class="pr-2">Target</th><th class="pr-2">Sales</th><th class="pr-2">Ach%</th><th class="pr-2">Bills</th><th class="pr-2">ATV</th><th>UPT</th></tr></thead><tbody>${DATA.ytdMonthly.length ? DATA.ytdMonthly.map(m => `<tr class="border-b dark:border-slate-700/50 ${m.month.includes('TOTAL')?'font-bold bg-indigo-50 dark:bg-indigo-950/30':''}"><td class="py-1.5 pr-2 font-medium">${m.month}</td><td class="pr-2">${fmtL(m.target)}</td><td class="pr-2">${fmtL(m.sales)}</td><td class="pr-2 font-semibold">${m.ach}%</td><td class="pr-2">${m.bills}</td><td class="pr-2">${fmtINR(m.atv)}</td><td>${m.upt}</td></tr>`).join('') : emptyRow(7)}</tbody></table></div>
+        </div>
+
+        <!-- Interactive What-If Target Calculator -->
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold">What-If Target Calculator</h3>
+            <button onclick="openDailyCardModal()" class="px-2.5 py-1 text-[10px] font-semibold rounded-md bg-violet-600 text-white">Share Daily Card</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-[10px]">
+            <div>
+              <label class="text-slate-400">Walk-ins/day</label>
+              <input type="number" value="${whatIf.walkins}" oninput="updateWhatIf('walkins', this.value)" class="w-full mt-0.5 px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-transparent font-bold" />
+            </div>
+            <div>
+              <label class="text-slate-400">Conv %</label>
+              <input type="number" step="0.1" value="${whatIf.conv}" oninput="updateWhatIf('conv', this.value)" class="w-full mt-0.5 px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-transparent font-bold" />
+            </div>
+            <div>
+              <label class="text-slate-400">ATV (₹)</label>
+              <input type="number" step="100" value="${whatIf.atv}" oninput="updateWhatIf('atv', this.value)" class="w-full mt-0.5 px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-transparent font-bold" />
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-center bg-indigo-50 dark:bg-indigo-950/40 rounded-lg p-2">
+            <div><div class="text-[9px] text-slate-500">Proj. Day Sale</div><div id="wiProjDay" class="text-xs font-bold text-indigo-700 dark:text-indigo-300">${fmtINR(whatIf.walkins * (whatIf.conv/100) * whatIf.atv)}</div></div>
+            <div><div class="text-[9px] text-slate-500">Proj. Month-End</div><div id="wiProjTotal" class="text-xs font-bold">${fmtL((DATA.kpis.mtdSales||0) + (whatIf.walkins * (whatIf.conv/100) * whatIf.atv * Math.max(1, DATA.daysLeft||1)))}</div></div>
+            <div><div class="text-[9px] text-slate-500">vs Target</div><div id="wiProjPct" class="text-xs font-bold text-emerald-600">${DATA.kpis.monthTarget ? (((DATA.kpis.mtdSales||0) + (whatIf.walkins * (whatIf.conv/100) * whatIf.atv * Math.max(1, DATA.daysLeft||1))) / DATA.kpis.monthTarget * 100).toFixed(1) + '%' : '—'}</div></div>
+          </div>
+        </div>
+
+        <!-- Monthly Snapshot Archive -->
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-bold">Saved Month Archive</h3>
+            <button onclick="saveMonthSnapshot()" class="px-2.5 py-1 text-[10px] font-semibold rounded-md bg-emerald-600 text-white">+ Save Snapshot</button>
+          </div>
+          ${ARCHIVE.length ? `<div class="space-y-1.5">${ARCHIVE.map((a, idx) => `
+            <div class="flex items-center justify-between text-[10px] bg-slate-50 dark:bg-slate-700/40 rounded-lg px-2.5 py-1.5">
+              <div><div class="font-bold">${a.label}</div><div class="text-slate-400">ATV ${fmtINR(a.atv)} · UPT ${fmtNum(a.upt,2)} · Conv ${fmtPct(a.conv,1)}</div></div>
+              <div class="flex items-center gap-2">
+                <div class="text-right"><div class="font-bold text-indigo-600 dark:text-indigo-300">${fmtL(a.mtdSales)}</div><div class="text-slate-400">${a.monthTarget ? ((a.mtdSales/a.monthTarget)*100).toFixed(1)+'%' : '—'}</div></div>
+                <button onclick="deleteArchiveItem(${idx})" class="text-rose-500 font-bold px-1">×</button>
+              </div>
+            </div>
+          `).join('')}</div>` : `<div class="text-[10px] text-slate-400 text-center py-2">Tap <b>+ Save Snapshot</b> to archive this month for future comparisons.</div>`}
         </div>
 
         <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
