@@ -48,7 +48,7 @@
     <header class="sticky top-0 z-30 safe-top pb-3 px-4 bg-indigo-700 dark:bg-indigo-950 text-white flex items-center justify-between shadow-sm">
       <div class="min-w-0 pr-2">
         <h1 class="font-bold text-sm leading-tight truncate">Lakeshore Mall Hyderabad</h1>
-        <p id="hdrDate" class="text-[11px] text-indigo-200 truncate">No sheet loaded · v14</p>
+        <p id="hdrDate" class="text-[11px] text-indigo-200 truncate">No sheet loaded · v15</p>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <button onclick="toggleTheme()" id="btnThemeMob" class="md:hidden p-1.5 rounded-lg bg-white/15 active:bg-white/25" aria-label="Toggle theme"></button>
@@ -164,14 +164,14 @@
     let LAST_AUDIT = { source: '', time: '', sheets: [] };
 
     try {
-      const savedData = localStorage.getItem('lakeshore_uploaded_data_v14');
+      const savedData = localStorage.getItem('lakeshore_uploaded_data_v15');
       if (savedData) {
         const parsed = JSON.parse(savedData);
         if (parsed && parsed.hasData) DATA = parsed;
       }
       const savedPhotos = localStorage.getItem('lakeshore_staff_photos');
       if (savedPhotos) STAFF_PHOTOS = JSON.parse(savedPhotos);
-      const savedAudit = localStorage.getItem('lakeshore_audit_v14');
+      const savedAudit = localStorage.getItem('lakeshore_audit_v15');
       if (savedAudit) LAST_AUDIT = JSON.parse(savedAudit);
     } catch (e) { console.warn('Could not restore saved state', e); }
 
@@ -297,8 +297,8 @@
       DATA = emptyData();
       LAST_AUDIT = { source: '', time: '', sheets: [] };
       selectedStaff = '';
-      localStorage.removeItem('lakeshore_uploaded_data_v14');
-      localStorage.removeItem('lakeshore_audit_v14');
+      localStorage.removeItem('lakeshore_uploaded_data_v15');
+      localStorage.removeItem('lakeshore_audit_v15');
       closeAuditModal();
       updateSyncBanner();
       render();
@@ -334,11 +334,11 @@
       const statusEl = document.getElementById('syncStatusText');
       const clearBtn = document.getElementById('btnClearMob');
       if (DATA.hasData && LAST_AUDIT.source) {
-        if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v14`;
+        if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v15`;
         if (statusEl) statusEl.innerHTML = `Live: <b>${LAST_AUDIT.source}</b> · ${LAST_AUDIT.time}`;
         if (clearBtn) clearBtn.classList.remove('hidden');
       } else {
-        if (hdrEl) hdrEl.textContent = `No sheet loaded · v14`;
+        if (hdrEl) hdrEl.textContent = `No sheet loaded · v15`;
         if (statusEl) statusEl.innerHTML = `Empty mode · Tap <b>+ XLSX</b> to load your Excel sheet`;
         if (clearBtn) clearBtn.classList.add('hidden');
       }
@@ -387,20 +387,49 @@
 
     function sn(v, dec = 2) {
       if (v === null || v === undefined || v === '') return 0;
+      if (typeof v === 'object' && v.v !== undefined) v = v.v;
       const num = typeof v === 'number' ? v : parseFloat(String(v).replace(/[^0-9.-]/g, ''));
       if (isNaN(num)) return 0;
       const f = Math.pow(10, dec);
       return Math.round(num * f) / f;
     }
-    function ss(v) { return v === null || v === undefined ? '' : String(v).trim(); }
+    function ss(v) {
+      if (v === null || v === undefined) return '';
+      if (typeof v === 'object' && v.w !== undefined) return String(v.w).trim();
+      return String(v).trim();
+    }
     function excelDateToLabel(val) {
       if (!val) return { date: '', day: '', full: '' };
+      if (typeof val === 'object' && val.v !== undefined) val = val.v;
       let d = typeof val === 'number' ? new Date(Math.round((val - 25569) * 86400 * 1000)) : new Date(val);
       if (isNaN(d)) return { date: ss(val), day: '', full: ss(val) };
       const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
       const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
       const dd = String(d.getUTCDate()).padStart(2, '0');
       return { date: `${dd}-${months[d.getUTCMonth()]}`, day: days[d.getUTCDay()], full: `${dd} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()} (${days[d.getUTCDay()]})` };
+    }
+
+    // Safely read a cell's cached value directly from SheetJS cell map if sheet_to_json returns blank/0
+    function sheetToMatrix(ws) {
+      if (!ws) return [];
+      const ref = ws['!ref'];
+      if (!ref) return [];
+      const range = XLSX.utils.decode_range(ref);
+      const rows = [];
+      for (let r = 0; r <= range.e.r; r++) {
+        const row = [];
+        for (let c = 0; c <= range.e.c; c++) {
+          const addr = XLSX.utils.encode_cell({ r, c });
+          const cell = ws[addr];
+          if (!cell) { row.push(null); continue; }
+          // Prefer cached numeric/string value (.v), fall back to formatted text (.w)
+          if (cell.v !== undefined && cell.v !== null && cell.v !== '') row.push(cell.v);
+          else if (cell.w !== undefined && cell.w !== null && cell.w !== '') row.push(cell.w);
+          else row.push(null);
+        }
+        rows.push(row);
+      }
+      return rows;
     }
 
     function parseWorkbook(wb, fileName = 'Uploaded Workbook') {
@@ -415,7 +444,7 @@
       // 1. Dashboard Sheet (ALL sections)
       const dash = getSheet('Dashboard');
       if (dash) {
-        const rows = XLSX.utils.sheet_to_json(dash, { header: 1, raw: true, defval: null });
+        const rows = sheetToMatrix(dash);
         if (rows[1]) {
           const dtInfo = excelDateToLabel(rows[1][2]);
           next.reportDate = dtInfo.full || '';
@@ -502,17 +531,16 @@
           const info = excelDateToLabel(dtV);
           next.dailyLog.push({ date: info.date, day: ss(rows[r][2]).slice(0, 3) || info.day, target: sn(rows[r][3], 0), sales: sale, ach: sn(rows[r][5] * 100, 1), bills: Math.round(sn(rows[r][7], 0)), qty: Math.round(sn(rows[r][8], 0)), conv: sn(rows[r][10] * 100, 1), atv: sn(rows[r][11], 0), upt: sn(rows[r][13], 2) });
         }
-        updated.push(`Dashboard (${next.staff.length} staff, ${next.dailyLog.length} days)`);
+        updated.push(`Dashboard (${next.staff.length} staff, ${next.dailyLog.length} days, MTD ₹${Math.round(next.kpis.mtdSales || 0).toLocaleString('en-IN')})`);
       }
 
-      // 2. Division & Gender Sheet (exact non-spacer column mapping!)
+      // 2. Division & Gender Sheet
       const divg = getSheet('Division & Gender');
       if (divg) {
-        const rows = XLSX.utils.sheet_to_json(divg, { header: 1, raw: true, defval: null });
+        const rows = sheetToMatrix(divg);
         [1, 4, 7, 10, 13, 16].forEach(c => {
           if (rows[3] && rows[3][c]) next.divCards.push({ title: ss(rows[3][c]), value: rows[4]?.[c] ?? null, sub: ss(rows[5]?.[c]) });
         });
-        // 1 · Division-Wise (rows 9..12): col 1=Name, 4=Day Qty, 5=Day ₹, 6=WTD ₹, 7=MTD Qty, 8=MTD ₹, 9=Sale% Qty, 10=Sale% ₹, 11=SOH Qty
         for (let r = 9; r <= 12; r++) {
           const nm = rows[r] && ss(rows[r][1]);
           if (!nm) continue;
@@ -520,7 +548,6 @@
           const val = sn(rows[r][8], 1);
           next.divWise.push({ name: nm, dayQty: Math.round(sn(rows[r][4], 0)), dayVal: sn(rows[r][5], 0), wtdVal: sn(rows[r][6], 0), qty, val, qtyPct: sn(rows[r][9] * 100, 1), share: sn(rows[r][10] * 100, 1), sohQty: Math.round(sn(rows[r][11], 0)), asp: qty ? Math.round(val / qty) : 0 });
         }
-        // 2 · Gender-Wise (rows 16..20)
         for (let r = 16; r <= 20; r++) {
           const nm = rows[r] && ss(rows[r][1]);
           if (!nm) continue;
@@ -528,19 +555,16 @@
           const val = sn(rows[r][8], 1);
           next.genderWise.push({ name: nm, dayQty: Math.round(sn(rows[r][4], 0)), dayVal: sn(rows[r][5], 0), wtdVal: sn(rows[r][6], 0), qty, val, qtyPct: sn(rows[r][9] * 100, 1), share: sn(rows[r][10] * 100, 1), sohQty: Math.round(sn(rows[r][11], 0)), asp: qty ? Math.round(val / qty) : 0 });
         }
-        // 4 · Gender × Division (rows 41..54): col 1=Gender, 3=Div, 4=Day Qty, 5=Day ₹, 6=WTD ₹, 7=MTD Qty, 8=MTD ₹, 9=Sale% Qty
         for (let r = 41; r <= 54; r++) {
           const g = rows[r] && ss(rows[r][1]);
           if (!g) continue;
           next.gxd.push({ label: g, div: ss(rows[r][3]), dayQty: Math.round(sn(rows[r][4], 0)), dayVal: sn(rows[r][5], 0), wtdVal: sn(rows[r][6], 0), qty: Math.round(sn(rows[r][7], 0)), val: sn(rows[r][8], 1), share: sn(rows[r][9] * 100, 1) });
         }
-        // 5 · CAT1 Sub-Category (rows 58..99): col 1=Name, 3=Div, 4=MTD Qty, 5=MTD ₹, 6=Qty%, 7=₹%, 8=ASP, 9=SOH Qty
         for (let r = 58; r <= 99; r++) {
           const nm = rows[r] && ss(rows[r][1]);
           if (!nm) continue;
           next.cat1Sales.push({ name: nm, div: ss(rows[r][3]), qty: Math.round(sn(rows[r][4], 0)), val: sn(rows[r][5], 1), qtyPct: sn(rows[r][6] * 100, 1), share: sn(rows[r][7] * 100, 1), asp: sn(rows[r][8], 0), sohQty: Math.round(sn(rows[r][9], 0)) });
         }
-        // 7 · Department Sales (rows 122..163)
         for (let r = 122; r <= 163; r++) {
           const nm = rows[r] && ss(rows[r][1]);
           if (!nm) continue;
@@ -552,7 +576,7 @@
       // 3. S Day wise (Team Day-Wise)
       const sday = getSheet('S Day wise');
       if (sday) {
-        const rows = XLSX.utils.sheet_to_json(sday, { header: 1, raw: true, defval: null });
+        const rows = sheetToMatrix(sday);
         let tCount = 0;
         [['Suresh K', 1], ['Mickel', 12], ['Adil', 23], ['Amer', 34], ['Srividhya', 45], ['Prashanth', 56]].forEach(([name, col]) => {
           const list = [];
@@ -571,7 +595,7 @@
       // 4. CLOSING MSG (Competitor Day-Wise All 7 Brands)
       const cm = getSheet('CLOSING MSG');
       if (cm) {
-        const rows = XLSX.utils.sheet_to_json(cm, { header: 1, raw: true, defval: null });
+        const rows = sheetToMatrix(cm);
         for (let r = 3; r <= 33; r++) {
           const cellDt = rows[r] && rows[r][21];
           if (!cellDt || ss(cellDt).toUpperCase() === 'TOTAL') break;
@@ -587,7 +611,7 @@
       // 5. FAST SLOW INPUT (Stock Movement)
       const fs = getSheet('FAST SLOW INPUT');
       if (fs) {
-        const rows = XLSX.utils.sheet_to_json(fs, { header: 1, raw: true, defval: null });
+        const rows = sheetToMatrix(fs);
         const arts = [];
         let total60d = 0, totalCloseSoh = 0, totalCloseVal = 0, stockoutFast = 0;
         let fastCnt = 0, fastQty = 0, fastSale = 0, fastSoh = 0, fastVal = 0;
@@ -627,10 +651,14 @@
         const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
         LAST_AUDIT = { source: fileName, time: nowStr, sheets: updated.map(u => `${u} ✓`) };
         try {
-          localStorage.setItem('lakeshore_uploaded_data_v14', JSON.stringify(DATA));
-          localStorage.setItem('lakeshore_audit_v14', JSON.stringify(LAST_AUDIT));
+          localStorage.setItem('lakeshore_uploaded_data_v15', JSON.stringify(DATA));
+          localStorage.setItem('lakeshore_audit_v15', JSON.stringify(LAST_AUDIT));
         } catch (e) {}
-        showToast(`Loaded ${fileName} (${DATA.reportDate || 'Ready'})`);
+        if (!next.kpis.mtdSales || next.kpis.mtdSales === 0) {
+          showToast('Warning: Formula cache is 0 — open & Save in Excel desktop first');
+        } else {
+          showToast(`Loaded ${fileName} (MTD ${fmtL(next.kpis.mtdSales)})`);
+        }
       } else {
         showToast(`No matching sheets in: ${wb.SheetNames.slice(0,5).join(', ')}`);
       }
