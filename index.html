@@ -70,6 +70,7 @@
         <button onclick="saveMonthSnapshot(); openBackupModal();" class="flex-1 py-2 text-[11px] font-semibold rounded-lg bg-emerald-600 text-white">+ Archive Current Month</button>
       </div>
       <div id="backupArchiveList" class="space-y-1.5"></div>
+      <div id="momCompareBox" class="pt-3 border-t dark:border-slate-700 space-y-1.5"></div>
       <div class="pt-3 border-t dark:border-slate-700 space-y-2">
         <div class="text-[11px] font-bold">Protect Team Photos & Archive</div>
         <div class="flex gap-2">
@@ -90,7 +91,8 @@
         <h2 class="font-bold text-sm">Share Team Member KPIs (WhatsApp)</h2>
         <button onclick="closeStaffWhatsAppModal()" class="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
       </div>
-      <p class="text-[11px] text-slate-500 dark:text-slate-400">Tap <b>Copy</b> next to any associate to copy their personal KPI summary + overall Store KPIs, ready to paste into WhatsApp.</p>
+      <p class="text-[11px] text-slate-500 dark:text-slate-400">Tap <b>Copy</b> for one associate, <b>Send</b> to open WhatsApp directly, or <b>Copy All Staff</b> for one combined team brief.</p>
+      <button onclick="copyAllStaffWhatsApp()" class="w-full py-2 text-xs font-bold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">Copy All Staff KPI Messages</button>
       <div id="staffWaBody" class="space-y-2"></div>
       <div class="flex justify-end pt-2 border-t dark:border-slate-700">
         <button onclick="closeStaffWhatsAppModal()" class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white">Done</button>
@@ -155,7 +157,7 @@
     <header class="sticky top-0 z-30 safe-top pb-3 px-4 bg-indigo-700 dark:bg-indigo-950 text-white flex items-center justify-between shadow-sm">
       <div class="min-w-0 pr-2">
         <h1 class="font-bold text-sm leading-tight truncate">Lakeshore Mall Hyderabad</h1>
-        <p id="hdrDate" class="text-xs text-indigo-200 truncate">No sheet loaded · v25</p>
+        <p id="hdrDate" class="text-xs text-indigo-200 truncate">No sheet loaded · v27</p>
       </div>
       <div class="relative shrink-0">
         <button id="menuToggleBtn" onclick="toggleAppMenu(event)" class="p-2 rounded-lg bg-white/15 hover:bg-white/25 active:bg-white/30 text-white" aria-label="Open menu" aria-expanded="false">
@@ -174,6 +176,10 @@
               <svg id="chev-secData" class="w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
             <div id="secData" class="hidden pb-1.5 bg-slate-50/50 dark:bg-slate-900/30">
+              <button onclick="closeAppMenu(); autoLoadFromRepo(true)" class="w-full flex items-center gap-2.5 px-4 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 text-left text-[13px]">
+                <svg class="w-4 h-4 text-indigo-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                <span>Refresh Live Data</span>
+              </button>
               <label class="flex items-center gap-2.5 px-4 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer text-[13px]">
                 <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 <span class="flex-1">Upload Excel (.xlsx)</span>
@@ -347,14 +353,14 @@
     let LAST_AUDIT = { source: '', time: '', sheets: [], diag: null };
 
     try {
-      const savedData = localStorage.getItem('lakeshore_uploaded_data_v25');
+      const savedData = localStorage.getItem('lakeshore_uploaded_data_v27');
       if (savedData) {
         const parsed = JSON.parse(savedData);
         if (parsed && parsed.hasData) DATA = parsed;
       }
       const savedPhotos = localStorage.getItem('lakeshore_staff_photos');
       if (savedPhotos) STAFF_PHOTOS = JSON.parse(savedPhotos);
-      const savedAudit = localStorage.getItem('lakeshore_audit_v25');
+      const savedAudit = localStorage.getItem('lakeshore_audit_v27');
       if (savedAudit) LAST_AUDIT = JSON.parse(savedAudit);
     } catch (e) { console.warn('Could not restore saved state', e); }
 
@@ -528,8 +534,8 @@
       DATA = emptyData();
       LAST_AUDIT = { source: '', time: '', sheets: [] };
       selectedStaff = '';
-      localStorage.removeItem('lakeshore_uploaded_data_v25');
-      localStorage.removeItem('lakeshore_audit_v25');
+      localStorage.removeItem('lakeshore_uploaded_data_v27');
+      localStorage.removeItem('lakeshore_audit_v27');
       closeAuditModal();
       if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
@@ -571,13 +577,13 @@
       const statusEl = document.getElementById('syncStatusText');
       const clearBtn = document.getElementById('btnClearMob');
       if (DATA.hasData && LAST_AUDIT.source) {
-        if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v25`;
+        if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v27`;
         const todayStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
         const isStale = LAST_AUDIT.date && LAST_AUDIT.date !== todayStr;
         if (statusEl) statusEl.innerHTML = `${isStale ? '<span class="px-1.5 py-0.5 mr-1 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 font-bold text-[9px]">CACHED</span>' : ''}<b>${LAST_AUDIT.source}</b> · ${LAST_AUDIT.time}`;
         if (clearBtn) clearBtn.classList.remove('hidden');
       } else {
-        if (hdrEl) hdrEl.textContent = `No sheet loaded · v25`;
+        if (hdrEl) hdrEl.textContent = `No sheet loaded · v27`;
         if (statusEl) statusEl.innerHTML = `Empty mode · Tap <b>⋮ Menu</b> to upload Excel`;
         if (clearBtn) clearBtn.classList.add('hidden');
       }
@@ -899,8 +905,8 @@
         };
         LAST_AUDIT = { source: fileName, time: nowStr, date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }), sheets: updated.map(u => `${u} ✓`), diag: null };
         try {
-          localStorage.setItem('lakeshore_uploaded_data_v25', JSON.stringify(DATA));
-          localStorage.setItem('lakeshore_audit_v25', JSON.stringify(LAST_AUDIT));
+          localStorage.setItem('lakeshore_uploaded_data_v27', JSON.stringify(DATA));
+          localStorage.setItem('lakeshore_audit_v27', JSON.stringify(LAST_AUDIT));
         } catch (e) {}
         if (!next.kpis.mtdSales || next.kpis.mtdSales === 0) {
           showToast('Warning: Formula cache is 0 — open & Save in Excel desktop first');
@@ -949,6 +955,42 @@
       ].join('\n');
     }
 
+    function copyAllStaffWhatsApp() {
+      if (!DATA.hasData || !DATA.staff.length) { showToast('Upload an Excel sheet first'); return; }
+      const k = DATA.kpis;
+      const reqDayStore = hasVal(k.balance) && DATA.daysLeft ? Math.round(k.balance / Math.max(1, DATA.daysLeft)) : null;
+      const mtdStorePct = k.monthTarget ? ((k.mtdSales / k.monthTarget) * 100).toFixed(1) + '%' : '—';
+      const header = [
+        `*SKECHERS LAKESHORE MALL — FULL TEAM KPI BRIEF*`,
+        `📅 ${DATA.reportDate || '—'} | Day ${DATA.dayOfMonth || '—'} (${DATA.daysLeft ?? '—'} days left)`,
+        `*STORE:* Day ${fmtINR(k.daySale)} | MTD ${fmtL(k.mtdSales)} (${mtdStorePct}) | Need ${fmtINR(reqDayStore)}/day`,
+        `*STORE KPIs:* Conv ${fmtPct(k.conv,1)} | ATV ${fmtINR(k.atv)} | UPT ${fmtNum(k.upt,2)} | ASP ${fmtINR(k.asp)}`,
+        `──────────────────`
+      ].join('\n');
+      const blocks = DATA.staff.map((s, i) => {
+        const dailyNeed = hasVal(s.balance) && DATA.daysLeft ? Math.round(s.balance / Math.max(1, DATA.daysLeft)) : null;
+        return [
+          `*${i+1}. ${s.name}* (${s.ach}% Ach)`,
+          `Day ${fmtINR(s.daySale)} | MTD ${fmtL(s.mtdSale)} | Bal ${fmtL(s.balance)}`,
+          `Need ${fmtINR(dailyNeed)}/day | Bills ${fmtNum(s.bills)} | ATV ${fmtINR(s.atv)} | UPT ${fmtNum(s.upt,2)} | SFR ${fmtPct(s.sfr,1)} | AFR ${fmtPct(s.afr,1)}`
+        ].join('\n');
+      }).join('\n\n');
+      const fullText = header + '\n\n' + blocks;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(fullText)
+          .then(() => showToast(`Copied KPI brief for all ${DATA.staff.length} staff!`))
+          .catch(() => fallbackCopy(fullText));
+      } else {
+        fallbackCopy(fullText);
+      }
+    }
+
+    function sendStaffWhatsAppDirect(name) {
+      if (!DATA.hasData) { showToast('Upload an Excel sheet first'); return; }
+      const text = buildStaffWhatsAppText(name);
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
     function shareStaffWhatsApp(name) {
       const text = buildStaffWhatsAppText(name);
       if (!DATA.hasData) { showToast('Upload an Excel sheet first'); return; }
@@ -975,7 +1017,10 @@
               <div class="text-xs font-bold truncate">${name}</div>
               <div class="text-[11px] text-slate-500">MTD ${fmtL(s.mtdSale)} · ${s.ach}% Ach</div>
             </div>
-            <button onclick="shareStaffWhatsApp('${name.replace(/'/g, "\\'")}')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 shrink-0">Copy</button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="shareStaffWhatsApp('${name.replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">Copy</button>
+              <button onclick="sendStaffWhatsAppDirect('${name.replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-sky-600 text-white hover:bg-sky-700">Send</button>
+            </div>
           </div>`;
         }).join('');
       }
@@ -1002,7 +1047,7 @@
     // Monthly Archive & What-If Calculator state
     let ARCHIVE = [];
     try {
-      const savedArch = localStorage.getItem('lakeshore_archive_v25');
+      const savedArch = localStorage.getItem('lakeshore_archive_v27');
       if (savedArch) ARCHIVE = JSON.parse(savedArch);
     } catch (e) {}
 
@@ -1022,14 +1067,14 @@
         conv: DATA.kpis.conv
       };
       ARCHIVE = [snap, ...ARCHIVE.filter(x => x.label !== label)].slice(0, 12);
-      try { localStorage.setItem('lakeshore_archive_v25', JSON.stringify(ARCHIVE)); } catch (e) {}
+      try { localStorage.setItem('lakeshore_archive_v27', JSON.stringify(ARCHIVE)); } catch (e) {}
       showToast(`Archived snapshot: ${label}`);
       render();
     }
 
     function deleteArchiveItem(idx) {
       ARCHIVE.splice(idx, 1);
-      try { localStorage.setItem('lakeshore_archive_v25', JSON.stringify(ARCHIVE)); } catch (e) {}
+      try { localStorage.setItem('lakeshore_archive_v27', JSON.stringify(ARCHIVE)); } catch (e) {}
       render();
     }
 
@@ -1253,6 +1298,13 @@
           <div><div class="text-[10px] text-slate-500">Proj. Day</div><div id="wiProjDay" class="text-xs font-bold text-indigo-700 dark:text-indigo-300">${fmtINR(projDay)}</div></div>
           <div><div class="text-[10px] text-slate-500">Month-End</div><div id="wiProjTotal" class="text-xs font-bold">${fmtL(projTot)}</div></div>
           <div><div class="text-[10px] text-slate-500">vs Target</div><div id="wiProjPct" class="text-xs font-bold text-emerald-600">${pct}</div></div>
+        </div>
+        <div class="rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 p-2.5 space-y-1">
+          <div class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Weekday vs Weekend Split (60/40 Rule)</div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div><span class="text-slate-400 text-[10px] block">Mon–Thu Target</span><b>${fmtINR(Math.round(((DATA.kpis.balance||0) * 0.40) / Math.max(1, Math.round((DATA.daysLeft||1) * 4/7))))}/day</b></div>
+            <div><span class="text-slate-400 text-[10px] block">Fri–Sun Target</span><b class="text-emerald-600">${fmtINR(Math.round(((DATA.kpis.balance||0) * 0.60) / Math.max(1, Math.round((DATA.daysLeft||1) * 3/7))))}/day</b></div>
+          </div>
         </div>`;
       document.getElementById('whatIfModal').classList.remove('hidden');
     }
@@ -1286,6 +1338,33 @@
             <button onclick="deleteArchiveItem(${idx}); openBackupModal();" class="text-rose-500 font-bold px-1">×</button>
           </div>
         </div>`).join('') : `<div class="text-[10px] text-slate-400 text-center py-3 border border-dashed border-slate-300 dark:border-slate-700 rounded-lg">No archived months yet.</div>`;
+      const cmp = document.getElementById('momCompareBox');
+      if (cmp) {
+        if (!ARCHIVE.length || !DATA.hasData) {
+          cmp.innerHTML = `<div class="text-[11px] font-bold">Month-vs-Month Comparison</div><div class="text-[10px] text-slate-400">Archive a month snapshot and load a new workbook to compare side by side.</div>`;
+        } else {
+          const prev = ARCHIVE[0];
+          const cur = DATA.kpis;
+          const pctDelta = (a, b) => (hasVal(a) && hasVal(b) && b !== 0) ? (((a - b) / b) * 100) : null;
+          const fmtDelta = (d) => hasVal(d) ? `<span class="${d >= 0 ? 'text-emerald-600 font-bold' : 'text-rose-500 font-bold'}">${d >= 0 ? '+' : ''}${d.toFixed(1)}%</span>` : '—';
+          const rows = [
+            ['MTD Sales', fmtL(prev.mtdSales), fmtL(cur.mtdSales), fmtDelta(pctDelta(cur.mtdSales, prev.mtdSales))],
+            ['Target', fmtL(prev.monthTarget), fmtL(cur.monthTarget), fmtDelta(pctDelta(cur.monthTarget, prev.monthTarget))],
+            ['Bills', fmtNum(prev.bills), fmtNum(cur.bills), fmtDelta(pctDelta(cur.bills, prev.bills))],
+            ['ATV', fmtINR(prev.atv), fmtINR(cur.atv), fmtDelta(pctDelta(cur.atv, prev.atv))],
+            ['UPT', fmtNum(prev.upt,2), fmtNum(cur.upt,2), fmtDelta(pctDelta(cur.upt, prev.upt))],
+            ['Conv %', fmtPct(prev.conv,1), fmtPct(cur.conv,1), fmtDelta(pctDelta(cur.conv, prev.conv))]
+          ];
+          cmp.innerHTML = `
+            <div class="text-[11px] font-bold">Month-vs-Month (${prev.label} vs Current)</div>
+            <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+              <table class="w-full text-[11px] text-left">
+                <thead class="bg-slate-50 dark:bg-slate-900/60 text-slate-500"><tr><th class="p-1.5">KPI</th><th class="p-1.5">Archived</th><th class="p-1.5">Current</th><th class="p-1.5">Δ%</th></tr></thead>
+                <tbody>${rows.map(r => `<tr class="border-t border-slate-100 dark:border-slate-700/60"><td class="p-1.5 font-medium">${r[0]}</td><td class="p-1.5">${r[1]}</td><td class="p-1.5 font-bold">${r[2]}</td><td class="p-1.5">${r[3]}</td></tr>`).join('')}</tbody>
+              </table>
+            </div>`;
+        }
+      }
       document.getElementById('backupModal').classList.remove('hidden');
     }
     function closeBackupModal() { document.getElementById('backupModal').classList.add('hidden'); }
@@ -1308,7 +1387,7 @@
         try {
           const obj = JSON.parse(ev.target.result);
           if (obj.staffPhotos) { STAFF_PHOTOS = obj.staffPhotos; localStorage.setItem('lakeshore_staff_photos', JSON.stringify(STAFF_PHOTOS)); }
-          if (obj.archive) { ARCHIVE = obj.archive; localStorage.setItem('lakeshore_archive_v25', JSON.stringify(ARCHIVE)); }
+          if (obj.archive) { ARCHIVE = obj.archive; localStorage.setItem('lakeshore_archive_v27', JSON.stringify(ARCHIVE)); }
           showToast('Backup restored!');
           openBackupModal();
           render();
@@ -1609,8 +1688,29 @@
       if (cd && DATA.compDaywise.length) charts.push(new Chart(cd, { type: 'line', data: { labels: DATA.compDaywise.map(x=>x.date), datasets: [{ label: 'Skechers', data: DATA.compDaywise.map(x=>x.Skechers), borderColor: '#1d4ed8', tension: 0.25, borderWidth: 2.2, pointRadius: 1.5 }, { label: 'Nike', data: DATA.compDaywise.map(x=>x.Nike), borderColor: '#0f172a', tension: 0.25, borderWidth: 1.8, pointRadius: 1.5 }, { label: 'Asics', data: DATA.compDaywise.map(x=>x.Asics), borderColor: '#0055a4', tension: 0.25, borderWidth: 1.5, pointRadius: 1.2 }, { label: 'Puma', data: DATA.compDaywise.map(x=>x.Puma), borderColor: '#dc2626', tension: 0.25, borderWidth: 1.5, pointRadius: 1.2 }, { label: 'NB', data: DATA.compDaywise.map(x=>x.NewBalance), borderColor: '#cf0a2c', tension: 0.25, borderWidth: 1.5, pointRadius: 1.2, borderDash: [4,2] }, { label: 'Adidas', data: DATA.compDaywise.map(x=>x.Adidas), borderColor: '#059669', tension: 0.25, borderWidth: 1.5, pointRadius: 1.2 }, { label: 'Reebok', data: DATA.compDaywise.map(x=>x.Reebok), borderColor: '#d97706', tension: 0.25, borderWidth: 1.5, pointRadius: 1.2 }] }, options: { ...baseOpt, plugins: { legend: { display: false } } } }));
     }
 
+    async function autoLoadFromRepo(manual = false) {
+      if (typeof XLSX === 'undefined') {
+        if (manual) showToast('Excel parser still loading — please retry.');
+        return;
+      }
+      if (manual) showToast('Checking GitHub for latest.xlsx...');
+      try {
+        const res = await fetch('./latest.xlsx?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) {
+          if (manual) showToast('latest.xlsx not found yet (HTTP ' + res.status + ')');
+          return;
+        }
+        const buf = await res.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array', cellDates: false });
+        parseWorkbook(wb, 'Auto-Sync (latest.xlsx)');
+      } catch (e) {
+        if (manual) showToast('Could not fetch latest.xlsx — using saved data');
+      }
+    }
+
     updateSyncBanner();
     render();
+    autoLoadFromRepo(false);
   </script>
 </body>
 </html>
