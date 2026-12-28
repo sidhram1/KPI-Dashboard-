@@ -157,7 +157,7 @@
     <header class="sticky top-0 z-30 safe-top pb-3 px-4 bg-indigo-700 dark:bg-indigo-950 text-white flex items-center justify-between shadow-sm">
       <div class="min-w-0 pr-2">
         <h1 class="font-bold text-sm leading-tight truncate">Lakeshore Mall Hyderabad</h1>
-        <p id="hdrDate" class="text-xs text-indigo-200 truncate">No sheet loaded · v27</p>
+        <p id="hdrDate" class="text-xs text-indigo-200 truncate">No sheet loaded · v28</p>
       </div>
       <div class="relative shrink-0">
         <button id="menuToggleBtn" onclick="toggleAppMenu(event)" class="p-2 rounded-lg bg-white/15 hover:bg-white/25 active:bg-white/30 text-white" aria-label="Open menu" aria-expanded="false">
@@ -353,14 +353,14 @@
     let LAST_AUDIT = { source: '', time: '', sheets: [], diag: null };
 
     try {
-      const savedData = localStorage.getItem('lakeshore_uploaded_data_v27');
+      const savedData = localStorage.getItem('lakeshore_uploaded_data_v28');
       if (savedData) {
         const parsed = JSON.parse(savedData);
         if (parsed && parsed.hasData) DATA = parsed;
       }
       const savedPhotos = localStorage.getItem('lakeshore_staff_photos');
       if (savedPhotos) STAFF_PHOTOS = JSON.parse(savedPhotos);
-      const savedAudit = localStorage.getItem('lakeshore_audit_v27');
+      const savedAudit = localStorage.getItem('lakeshore_audit_v28');
       if (savedAudit) LAST_AUDIT = JSON.parse(savedAudit);
     } catch (e) { console.warn('Could not restore saved state', e); }
 
@@ -445,16 +445,28 @@
     const SUN_SVG = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
     const MOON_SVG = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
 
+    const BRAND_LOGOS = {
+      skechers: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCABIAEgDASIAAhEBAxEB/8QAHQABAAICAwEBAAAAAAAAAAAAAAUGBwgCBAkBA//EADwQAAEDAwEFAwcJCQAAAAAAAAECAwQABREGBwgSITEUQVETFSIygZHSQlVWYXGSk6GxFhcjU2KistHh/8QAGQEBAAMBAQAAAAAAAAAAAAAAAAEEBQID/8QAJBEAAgICAgEDBQAAAAAAAAAAAAECAwQRITETFCLwI0FScYH/2gAMAwEAAhEDEQA/AN/qUpQClKUApSlAKUpQClKUAoSAMk4FKx5rS9TJ97Rpm2KIBUlDvCceUWroknwAPP8A5UpbBaH9WWRqV2VqSuW/08lEbU6f7Riuab66sZRYbuftaSn9VCqbr3V+nNhWxidqmax2hbCUttMpIS5Nkr5IbB7gTk/0pBOOVaETNtm8Jtl1+zY7HqS7omXBxSItnsDnY2kjBURlJCilIBJUtXQEnFWsfDlcnJcJfdle7IjW9ds9K/PUn6P3T3N/HTz1J+j91+638daAndm3p5v8SZeXQo8yH9UuKP5E10rvu1bytjsMy7vXNbzMRlb7iIuo3VuFKUlR4UkjiOAeWcmvZYdfXlXz+nHqZ/gz0L89SPo/dfut/HXSk6zgQXkt3G33OHxdFPMcj9hBOa8rrNqzbPYrg3OsN711HkpILfAuWsKPcChWUqB8CCDXqHdHZatjzDmp22k3RcJntCEDAEopTxcPhhXF7K8snE8Gud7O6Mjy741otEGfDuUNMqDIQ+0rkFJPf4HwNKpWzSPJSzPkkkR1qShIPQqGcn3EClVGWC7y5caDEXKmPoZZR6y1nAHdWM47Up3aO7ebbHXcojcryinI/pAJUOnPvAPT6qk9pciQEW+KMhhRWs46KUMAe4E1NaFEb9iY/kCkrKlF7HXj4u/2Y9mKnpEGF97nZRr3anofT6NDR25xtkp1+TblvpZW9xNhKVpKyEkp9IYJHr8q0+tmwveM0tfmLvY9CaottxjklqXAcQlxskYOFIc7wSD4g1w2x6Y2wN7Z9TXPUuntTocl3J95D7DD7kdbfGQ35NaAUlPAEgY6Y586l9A7wG3HZto1nStitiXrewta2xcLM884krUVKHGCkkZJ65x06YrfphZXUowafz9mTbOE7G5JonQjfcRyH7yvapJquap2kb02hHYyNYao1vZDJ4iwZ4SgO8OOLhPCQcZGRnvFXJO9nvIyPRY05BUT/L07IUf8qqGrIu8nt+1BBfvmkNQXDsqS3FbRa1QYsfjI4jlYSkE4GVKUTgDuFTBNP6sYpESa17HLZl7dS2+bV9ZbaWtFapvK7/an4T8hb0hlAeilsAhQWgDIJISQrPrDGO/ZTXrzkPVcYpdU+0UB4xXjxt8WSPVPLmKoO7vsSi7BdGztQ6vlxnNT3RCUPhhXGmM0nmmO2flqJ5qUORIA6Jyb9ZLbM1dqxd+uDRRCSsKAPRXD6qB4gd5/3WRlzrla3WuDQx4zjBKfZkWHHjxYTbMWOiO0BkNoTgJzzPKlfvSqhYOtOt8K5RDGnRkPtE54VjofEHuNQjGirZDfU7Al3KGVdQxIIB94OaslKAiPMTnz9d/xU/DTzG78/Xf8VHwVL0psER5jd+frv+Kj4K+GwLUMKv14x9T6R+iamKU2CBRo+ydp7RKZemuj5ct5Tv5E4qcQhDbYbbQlCUjASkYAFcqUApSlAKUpQClKUApSlAKUpQClKUB//9k=",
+      nike: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCABIAEgDASIAAhEBAxEB/8QAGwABAAMAAwEAAAAAAAAAAAAAAAUGBwEECAn/xAAuEAABAwMDAQYFBQAAAAAAAAABAAIDBAUGBxESYQgUITFBcQkTFTJiFiIjQlH/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8A9/IiICIiAiIgIiICIiAiIgIoC25dabxnF4xe2S95qrMyH6g9n2QSSguZET6v4DmR6BzN/uU+gIm4UFkua4hhlvNdluUWex0+24kuNZHTg+3Mjc9AgnUVDsGqVrzMtkwezXm90LvEXV1I6joiN/Nss4aZR1ja8K9t5FgLwA7bxAO4CDlERAVY1Hyl+EaQZRmEcAnks9qqa9kRG4e6OJz2g9CQN1Z116+go7paqm2XGmiqqOqidBPBK3kyWNwLXNcPUEEgjqg+V/Zu7X9TpDeMo/XFpr8jpchrfqlRV08rRUsqiCHuIfs14cNvDcbcfDzWv5D8RW7XeujtGl2lM1VXTnjA65zunke70Ap4Bu4+z1pE3w9dC5cmkuTa3LIaRz+YtkdfH8ln4hxjMnH3dv1W86e6PaaaV27umCYhbrQS3jJUsYZKiUfnM8l7vYnbog8tWDDO25rU5lVnWfO0wx+bxNLb4WwVZafMNjjPzG+o/kkBH+Fbhp32VtJcBr2XqotU+V5ENnPveSyd9n5j+zQ79jDvvsQN+pW2ogAAeSIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiIP/Z",
+      adidas: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCABIAEgDASIAAhEBAxEB/8QAHAABAAICAwEAAAAAAAAAAAAAAAcIAgYDBQkE/8QALRAAAQMDBAEDAwMFAAAAAAAAAQIDBAAFBgcREiEIEzFBFCJRCUJhFTJzgaH/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8Av9SlKBSlKBSlKBSlKBSlKBSlKBSlRHrT5G6a6G28Jym5Lk3l5r1YtkggLkvJO4CiD02gkEclEDo7bkbUGy6l6u6faR42bznWRRrchQPoRQeciSR+1pofcr8b+w37IrYcZySz5hh1syiwS0yrZcoyJUZ5P7kLG43Hwfgj4II+K8wPJpm2azaeWTygw+I7HamKFlyW2F4vG2y2+mlE7D7VoKRuAB22dt1mpT/T41v4uS9EsgmdK5z7EpxXsf7n44/66kf5P4oPQKlKUClKUClK13PcnOE6W5HmAgrnGz2yRcPpUHYvek2pfHf4347b/FBFfkp5Hx9AccgFrFbhe7tdQ4IOwLcRBRtyLrg3O45JPBI3I+R71TzLr5M8uPGS6ZTcYMVnU/A3HJTzMNktC4WpwlRCEk7ktEHrckcD8uVO921e1sw1GneXZNlmH5DZMrQ7cHrJZrZwfZbRDXI9JhxS1F1HQSXNgQrYd71rGdXnVDIbNoxmuX5bh9ws+R36NdI1ltMAsuQVGK6pKA76hLzYStSXNwNl8RQVm8Yc6tlkzK5aaZ0hxzBM6ji03IKB4xnVdMSUn2SULO3L4CuX7RWj5PjWaaD+QMi3Nuux73jlwS9EnMoPF0JIW08n8pWnidvwSD81enSjONSswwC34pp9dsMwmLiuJwLpK/qttL6Z65DbjgSkFwelGQEcVOdkKP8AodT49ZbqbkWk+OaeYFkeMYq3juNpvEqbfoJlrnqflSClCQVp4MICNluDcgqoLWaO6mWvVzRuzZzbEBkzGuMqL8xZCenWjv30rfYn3SUn5re6opA8jtcrhphjGRp9FiE5aJdyuF1suPJuyfqG5r7SUymEPJXGihppB9ZKVE7kjfsC6OIX5nKdP7JkkeVFlNXKAzMS/ECwy5zbCt0cwFce+uQB29wDQd1SlKBWDrTT7C2Xm0uNrSUqQsbhQPRBB9xWdKCKrD426H4xmEfKbDp5bYF1jP8A1LEhpx3ZlexH2IK+KE/cr7QAnv2rjheMuhNtyhOQ2/Ti2Rrih/6ltxpx5KWl99to58UDs/akAfx0KlmlBF168c9FMhtllgXjT62yWLLGTDgArdQpphJJDSlJWFOIBJPFZUOz+axunjfojecfstkuWnlsehWVtTMBAW6hTLallxTZWlYUtBUpR4KJTuo9d1KdKCKZXjXohMs9utjmAQm41uYcix0x5D7CvRccU6tla0OBTjZWtauCypP3HqpNt9vg2m0xrXbIjMSFFaSwxHYQEIabSAlKUpHQAAAAr6aUClKUClKUClKUClKUClKUClKUH//Z",
+      puma: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCABIAEgDASIAAhEBAxEB/8QAGgABAQADAQEAAAAAAAAAAAAAAAYEBwgCA//EACoQAAEDBAEEAgEEAwAAAAAAAAEAAgMEBQYREgcIITETURQVIjJBFyNh/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AO/kREBERAREQEREBERAREQEREBFzb3dVvV6LD7SzpDU5pT3Cle+vnGO2sVLZwwtayOWX5A5o24ng1knIbJGmrW/RrvFyXHsvZ017nrbLjl2MbHU97q6X8TYe3bRUx6AYCPUjQGj04DRKDtpFrHMMoZmgpMC6d5rT09zurDPV3a0yx1MtuoG/wA5mEEtbI8lsUZd/b3PAPxlX9jtUdixq32WGsrayOip46dtTXzunnlDGhvKSR3l7zrZcfZQZ6IiApbqTlsmBdIMmzWKhbXPs1tnr20rpPjEpjYXcS4A63r3oqpUJ1psF3yrt2zbG7DRmsulxstVS0tOHtYZZXxFrW7cQBsn2SAg5roe97JHW+tqbn0ztkXHFTk9IKe8SSc4/mbEI37hHE+XHxv0Pe/H2uHfFcqC2Xyrd05pZP03GbZf2tF0cPkdWOpQYz/q8Bn5R/d7PAeBvxL2/tDziDtrrr3W1Vwrc+mxM2Cnxt4pYoqZn5DXhgma7TyGtcQS7yXeT4AUHVdt3Xm74vlzXdNaujmqMRs1kpoJrjRl1RPSy0QkLeMpAbxp5HjkR40PZ0g2jee+HOLFBf567pTYXssIoXVYiv0pLhVs5xcN0/nQP7t60ftYvUnuitV1y692zJehGKZLZrHkMOOme7VTZpy6b5SHsY6BwaNQSE6d7LfeyRE5t209bbtbeokVvweWZ92ZYhRAVtMPmNPAGze5PHE+POt/1tecy7ZOu11zXMLjb8ZqHUFfmlJc4KQT0mqmBgqd1HMycm8OYbw8cvl3o8fAb46LdOv8A92mY4jCfxcSzOJtwxtjQXRiWAvdNTb8lr42SEgH+TGg7JBA6mUxS2luQ3Slu+U41TQV9luM8tqmMvyOYHMdF8oI9F0b3Ag/f/AqdAREQEREBND6REDQ+k0PpEQEREBERAREQEREBERAREQEREH/2Q==",
+      newbalance: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCABIAEgDASIAAhEBAxEB/8QAHAABAAICAwEAAAAAAAAAAAAAAAcIAgUDBAYJ/8QALhAAAQMEAgEDAgQHAAAAAAAAAQACAwQFBhESIQcTFEEiMQgVUaEjMkJUYZPR/8QAGwEBAAIDAQEAAAAAAAAAAAAAAAQGAgMFAQf/xAApEQABBAIBAgQHAQAAAAAAAAABAAIDEQQhQQUxIlFxoQcSExZCYZHR/9oADAMBAAIRAxEAPwC/yIiIiIiIiIiIiIiIiIiIiIiIiwlmigZzmlZG3euT3AD91moN8tZ1j1ZXGwHIfFdXTUrv49Fk0skz46hpIP0R7DSAdd972sJHhgsro9M6dJnziJgP7oXQU3RTwzMLoZWSNHRLHAj9lxfmNB/fU3+1v/VUKHyfR4xhuQ2ax1/iimkubY2MbZI6yOLX1NlMjSz6iWENbojWyf0UUWhvj2rob/V5VM6lq4acx2qhsMDmsmmIOnvc/YDAeI0dEgn9O4js0CgB7q74fw9klEj5Xua0EAUyybrdWKon2JNL6NxyRyxh8T2vafs5p2CslXj8K+D5ZjWO3W9X9lRQ0VzEXs6CYkEhvImbh/Ty5AD5IGz8Kw6lRPL2hxFKl9a6fH0/NkxYpRIG/kOdb5PY678IiIti5aIi1GU3C52rC7pcbNRiruFPTPkp6csc8SPA6Ba3s9/A7XhNbWcUZkeGDuTS4Muv0NgxqaofLWxSygwwSUdulr3xyFp070owSQNb70PjfaiXGbflGaZBURzZteHUkETnytr8Jht7ZHOa4MDZJWkkh2nEAdgaJG1tKnOvLUGTSWaDE6aoMMksTKo0czIq0Mc/crTzPpgBrAGknkXdHRC778r8i12EVl0qbHJYp4bhRRxMbSSVLzC+Zj5Xujb9T2CGRjXBujyZL2OtR3ODjzr1/wBVsxMWbChLGhhc+vESx1WaBALC7+HXqKVWMotXkOs9SCOhya5nZjeX4iyjB+CQWNcthdsaz3yNFYMcx7w9Jj1Na4vRbO6mdE6UkAF888jW7/l39idkntT7d8/8nS2iaCksskM8jPTp3wWipL6iMiQe7YSS2HXFmopAXDl39wuzFnvlGsr2UlPYqeFzoJZpjPZ6rVHIxkrvblxeBKT6cY5t0D6mwDsBRfoNOrO1dvuPMjY17YIw5l0fmIA1slrQ0HXby2O+l7/x3isuE+L7Lis9b7yagpxHJP3pziS48d98QSQP8AL06h2r8h+QmWaWsix/06gzNbNRG01LnW6Ml2nuk5BtRyAZ0zXHn39ipSsVVcK7GLfW3aiFFXzU0clRTAkiKQtBc3vvo7HanxuafC3hfMOp4mQxzsnIIJe43R5Ozry33GuRognYIiLYuSiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIv/2Q==",
+      reebok: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCABIAEgDASIAAhEBAxEB/8QAGgABAAIDAQAAAAAAAAAAAAAAAAcIAwQGBf/EACwQAAAGAgEDAwMEAwAAAAAAAAABAgMEBQYRBwgSMRMhIhRBURYjMnFDYpH/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8Av8AAAAAAAAAAAAAAAAAAI755lzoHTDn82slSIsxigmOMPxlqQ42smVGSkqT7kZH4MgEibAUSqMizPAORaJ3D2eQUS/0jZWbtZllo9YRcpeaiIW0UJHesyNK1eofuhXYXaRbVo9uk6i+UnMczK3qeQ8fzNVdRw5TUWPQqYdhOvSGkSX1MIM3FNRkLURkrSlKPfbpJmAvEAoRbc05bZYxHuLLmqtt6ip5DpWEWtVCOEpqEbUhTr0lpozI2VqTsmlGZmTJ9xF3EQ6drqC5PewypTPy+qqMdlZLLqz5Rex9aYzsVqOlxlwoq1dqTdcNbRLM+z4e3gzAXQAUORzbzVNyGpy+pqnL+ejDrxTfouqr4cxpiX2s2pRXdko+1JGTX8le/aZEehcvjm5eyLiHGL6RaJtHp9VGlOTkxvpikKW0lRr9L/HszM+37eAHTAAAAGRGWjLZAACOM2wfLLbKK7K8ZscRbuqhLyax67pHpKoxPJJLhJcaktmRKIiI/ifgQVnfJvWNgt43XN49xHkUl1JuNRauQ4iU8gvJpjvSEOK/pBKHf9RMzqVsIaMZ4JxmPHZdb3LyJ6wjNOlvf7TCFq2kyLy4Zb9/jrWxW+B0kcpYriLWXSsOhci8m2ilOOLvbJp2DS+NLWl1ZfWSD/wBttp14VothNeG9Y1LeVz2P5RhFjjPITKS7MZtHUQkz171ph9/sSSj99Ic7TPwRqMa9T1Gc853fyaPD+l+wipjOqYkS8ksTisNKLySu5pJHr8JNR+B6HC/AOaWGCWLvUzdu5lMs3FGjHrNbUyLWlvRKbVo+xw9exNKSlJGRaM/ElUPG2RccKQxx9lEqdQI0lONZG+uS3HSWvjFlnt1oiItEhfqp/BJ8gNrGIfNsxKXs1tcGqy+8SjgSZSiL8eu86kv+NiREJNLaUmruMi0Z61sYojzsiG26/FciuqL5MuGlRpP8bSZkf9kM4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/2Q==",
+      asics: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCABIAEgDASIAAhEBAxEB/8QAHAABAAEFAQEAAAAAAAAAAAAAAAkBBAYHCAUD/8QANRAAAQIGAAUBBQYHAQAAAAAAAQIDAAQFBgcRCBIhMVFBExQiMnEzQlJhcoEVGCMkQ2Jzgv/EABoBAQACAwEAAAAAAAAAAAAAAAACBQMEBgf/xAAnEQACAgIBAwIHAQAAAAAAAAAAAQIDBBEFEiFBIlExMjNhcYGx8P/aAAwDAQACEQMRAD8A45hCEenHKiEIQAhCKFSUnSlJSfBIEAVhAEEbBBHkHcIAQhCAEIQgBF/RqLVbgrDVKosi7OTju+VpsDoANlSidBKQOpUogAdSQIsI9m2Lcue7LgRb9pUqoVSozaSj3SSQVKWjY3za6BHQbKtJGusRm+mLe9Eorb0ZrISmI7I5XLocmsg1lPemUeaMnS2T+Fyb0XHz59klKfC1d4zm1+KlNpzjLVKwhjWVpaDpcvKyK0vrT/3UpRKvzUD9Iu/5U5K0KYxP5sy7bNiqfTzN05H97NEfpCkg/wDkKH5x51U4Yl1Kt2ivFt9SN7W9cs8unpqcuwWVyK2087peRs6CUBSt9D0A18Sd1MrcS36knL799frwbyhdH5Fr+nTObMR44y3wuO5UtS3JSj1lFGFdk5qWYTLrdbDftVMvhAAXtPMNnqFAEHWwY5encdolQ4gazSsS8GFXpFPUGUGlot2mtHuouI9iP3DYWo/pMRX9PTtGPgpzlVLb9O+w5BJSXv5EIQi8K8QhAd4Az7EGJrkzHkZi1rfSGWkj209UHElTcmzvRWryT2Sn7x8AEjrvKl5WdwhY1lcd4op0ubyqjHtpipzKEuvNt9U+8PHXxrJCg238g0TrQ0rZ3CFj2SsjhppFTDCRVLiQmrTjxHxFKx/RRvwlvl6eVKPrGP5v4Q2MwZdF7s3w7Rvby7UvNyy5L3j7McoU2edPLsdwQRsb9dRyt/IV35XRc9Vx8e7XuXFeNKurcF6mR7MtXdkW/wBDTf8AEriuOrP8oKlF5+YcPkn0Hk6CQPQCJT+HzEysPYRp9sz7zUzVnHXJ6fdb6oD7gSFJQT91KUITv15d+sfTEWA8fYZpixbUguZqr6AiZrE8Q5Muj8IIACEb+6kAdt7PWNB8W3E6xS5CexXjypBypOhTFYqksvpKIPRUu2of5T2UofINj5j8MMnKnyU1j461Ff7f4JVVLGi7LH3NL8X2amsm5URbdAmw9bVvLWy062raJuZPR14eUjXIk+AojoqOcofTpCOmxqI49arh8EVNtjsk5MQhCM5jEPrCEASW8Luf7FuLC1BtCs3BIUm46LKIp7kpPPJY94Q2OVtxoqICwUhOwDsEHprRO3bpzFi6y6cqduS+6HJpSNhoTSXXV/pbQStX7CIdSARogEeCNxQBKflSlP0GooLeArnY5qTSfgso8jKMda7nXWc+NWsXZJzNr4sZm6HSXQW36w98E5MJ7ENgfYpPnZWf9Y5GJJOyYQi2xsSrGj0VrRpW3Tte5MQhCNkxCEIQAhCEAIQhACEIQAhCEAIQhAH/2Q=="
+    };
+
     function brandLogo(name) {
       const n = (name || '').toLowerCase();
-      if (n.includes('skechers')) return `<span class="inline-flex items-center justify-center w-6 h-5 rounded bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-700 shrink-0" title="Skechers"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><path d="M16.5 6.8c-1.1-1-2.8-1.4-4.7-1.2-2.2.2-3.9 1.3-4.3 2.9-.4 1.7.8 2.9 3.1 3.5l2.2.6c1.2.3 1.7.8 1.5 1.5-.2.9-1.4 1.5-3.1 1.4-1.5-.1-2.8-.6-3.7-1.4l-1.9 2.2c1.2 1.1 3.1 1.8 5.2 1.9 3.1.2 5.6-1.2 6.1-3.3.5-2-.7-3.4-3.3-4.1l-2.1-.6c-1-.3-1.4-.7-1.3-1.3.2-.7 1.1-1.2 2.4-1.2 1.2 0 2.2.3 3 .9l1.9-2z" fill="#1d4ed8"/></svg></span>`;
-      if (n.includes('nike')) return `<span class="inline-flex items-center justify-center w-6 h-5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shrink-0" title="Nike"><svg class="w-5 h-3.5" viewBox="0 0 48 18" fill="currentColor"><path class="text-slate-900 dark:text-white" d="M11.6 17.5C6.1 17.5 1.5 14.3.6 9.9c-.4-1.9 0-4.1 1.3-6.5.6-1.1 1.7-2.6 1.7-2.6S2.2 4.1 3.2 6.6c1.3 3.2 4.8 4.4 9.5 3.1L47.5.2 15.8 16.5c-1.5.7-2.9 1-4.2 1z"/></svg></span>`;
-      if (n.includes('adidas')) return `<span class="inline-flex items-center justify-center w-6 h-5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shrink-0" title="Adidas"><svg class="w-4.5 h-3.5" viewBox="0 0 36 24" fill="currentColor"><g class="text-slate-900 dark:text-white"><polygon points="3,23 9,23 6,16 0,18.5"/><polygon points="12,23 18.5,23 12.5,9.5 6.5,12"/><polygon points="21.5,23 28.5,23 19.5,2 13.5,4.8"/></g></svg></span>`;
-      if (n.includes('puma')) return `<span class="inline-flex items-center justify-center w-6 h-5 rounded bg-white dark:bg-slate-900 border border-red-200 dark:border-red-800 shrink-0" title="Puma"><svg class="w-4.5 h-3.5" viewBox="0 0 36 24" fill="#dc2626"><path d="M29.8 3.2c-1.2-.2-2.6.5-4 1.6-2.5 2-5.4 4.1-9.3 4.8-3.4.6-6.2-.2-8.7-1.6-.9-.5-2.1-.6-2.9 0-.7.5-.7 1.3-.1 1.7 1.5.9 3.6 1.8 6 2.2-1.7 1.5-3.4 3.4-4.7 5.6-.4.7 0 1.4.8 1.3 1.4-.1 3-1.1 4.4-2.4 1.3-1.2 2.5-2.5 3.9-3.1 2.1-.9 4.5-1.1 6.7-2.2 1.8-.9 3.6-2.3 5-3.9 1.1 1.4 2.3 2.9 3.1 4.6.4.8 1.3.7 1.6-.1.4-1.2.1-3-.9-4.7-.5-.9-.6-1.9-.3-2.6.3-.6-.1-1.2-.6-1.3z"/></svg></span>`;
-      if (n.includes('new balance')) return `<span class="inline-flex items-center justify-center w-6 h-5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shrink-0" title="New Balance"><svg class="w-5 h-3.5" viewBox="0 0 40 20" fill="#cf0a2c"><path d="M1 14h5l.8-2.2H1.8L1 14zm1.5-4.2h5l.8-2.2h-5l-.8 2.2zM10 17l3.5-14h3.8l2.6 8.3L22 3h3.6l-3.5 14h-3.8l-2.6-8.4L13.6 17H10zm14.2 0L27.7 3h6.4c2.8 0 4.3 1.2 3.8 3.6-.3 1.4-1.2 2.4-2.5 2.8 1 .5 1.5 1.5 1.2 3-.6 2.8-2.8 4.6-6.2 4.6h-6.2zm5.1-8.6h2.2c1.1 0 1.8-.5 2-1.4.2-.8-.3-1.2-1.3-1.2H30l-.7 2.6zm-1.4 5.7h2.4c1.3 0 2.1-.5 2.3-1.5.2-.9-.3-1.4-1.5-1.4h-2.5l-.7 2.9z"/></svg></span>`;
-      if (n.includes('reebok')) return `<span class="inline-flex items-center justify-center w-6 h-5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shrink-0" title="Reebok"><svg class="w-4.5 h-3.5" viewBox="0 0 28 24" fill="none"><polygon points="14,2 10.5,11 17.5,11" fill="#dc2626"/><polygon points="2,22 9.5,12.5 12.5,16 7.5,22" fill="#1e293b"/><polygon points="26,22 18.5,12.5 15.5,16 20.5,22" fill="#1e293b"/></svg></span>`;
-      if (n.includes('asics')) return `<span class="inline-flex items-center justify-center w-6 h-5 rounded bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-800 shrink-0" title="Asics"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><path d="M18.2 6.8C16 4.7 12.5 4.2 9.4 5.7 5.8 7.5 4 11.4 5.3 14.9c1.2 3.2 4.6 4.8 8 3.9 2.3-.6 4.2-2.2 5-4.3" stroke="#001e62" stroke-width="2.6" stroke-linecap="round"/><path d="M15.8 9.2c-1.3-.8-3-.8-4.4.1-1.9 1.2-2.6 3.5-1.6 5.2.9 1.5 2.9 2 4.8 1.2 1.1-.5 2-1.4 2.4-2.5" stroke="#0055a4" stroke-width="2.4" stroke-linecap="round"/></svg></span>`;
-      return '';
+      let src = '', alt = name || '';
+      if (n.includes('skechers')) { src = BRAND_LOGOS.skechers; alt = 'Skechers'; }
+      else if (n.includes('nike')) { src = BRAND_LOGOS.nike; alt = 'Nike'; }
+      else if (n.includes('adidas')) { src = BRAND_LOGOS.adidas; alt = 'Adidas'; }
+      else if (n.includes('puma')) { src = BRAND_LOGOS.puma; alt = 'Puma'; }
+      else if (n.includes('new balance') || n === 'nb') { src = BRAND_LOGOS.newbalance; alt = 'New Balance'; }
+      else if (n.includes('reebok')) { src = BRAND_LOGOS.reebok; alt = 'Reebok'; }
+      else if (n.includes('asics')) { src = BRAND_LOGOS.asics; alt = 'Asics'; }
+      if (!src) return '';
+      return `<span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-white border border-slate-200 dark:border-slate-600 overflow-hidden shrink-0 shadow-xs" title="${alt}"><img src="${src}" alt="${alt}" class="w-full h-full object-contain" /></span>`;
     }
 
     function showToast(msg) {
@@ -534,8 +546,8 @@
       DATA = emptyData();
       LAST_AUDIT = { source: '', time: '', sheets: [] };
       selectedStaff = '';
-      localStorage.removeItem('lakeshore_uploaded_data_v27');
-      localStorage.removeItem('lakeshore_audit_v27');
+      localStorage.removeItem('lakeshore_uploaded_data_v28');
+      localStorage.removeItem('lakeshore_audit_v28');
       closeAuditModal();
       if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
@@ -577,13 +589,13 @@
       const statusEl = document.getElementById('syncStatusText');
       const clearBtn = document.getElementById('btnClearMob');
       if (DATA.hasData && LAST_AUDIT.source) {
-        if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v27`;
+        if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v28`;
         const todayStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
         const isStale = LAST_AUDIT.date && LAST_AUDIT.date !== todayStr;
         if (statusEl) statusEl.innerHTML = `${isStale ? '<span class="px-1.5 py-0.5 mr-1 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 font-bold text-[9px]">CACHED</span>' : ''}<b>${LAST_AUDIT.source}</b> · ${LAST_AUDIT.time}`;
         if (clearBtn) clearBtn.classList.remove('hidden');
       } else {
-        if (hdrEl) hdrEl.textContent = `No sheet loaded · v27`;
+        if (hdrEl) hdrEl.textContent = `No sheet loaded · v28`;
         if (statusEl) statusEl.innerHTML = `Empty mode · Tap <b>⋮ Menu</b> to upload Excel`;
         if (clearBtn) clearBtn.classList.add('hidden');
       }
@@ -696,11 +708,37 @@
           next.dayOfMonth = ss(rows[1][10]);
           next.daysLeft = rows[1][13] !== null ? Math.round(sn(rows[1][13], 0)) : null;
         }
+        const findRow = (col, needle, start = 0) => {
+          const target = needle.toLowerCase();
+          for (let r = start; r < rows.length; r++) {
+            const cell = rows[r] && ss(rows[r][col]).toLowerCase();
+            if (cell && cell.includes(target)) return r;
+          }
+          return -1;
+        };
+
+        const rPacingHdr = findRow(1, '3 · target pacing');
+        const rPacingStart = rPacingHdr >= 0 ? rPacingHdr + 1 : 39;
+        const rCompHdr = findRow(11, '5 · competitor snapshot');
+        const rCompStart = rCompHdr >= 0 ? rCompHdr + 2 : 49;
+        const rWeeklyHdr = findRow(1, '6 · weekly breakdown');
+        const rWeeklyStart = rWeeklyHdr >= 0 ? rWeeklyHdr + 2 : 60;
+        const rDowHdr = findRow(1, '7 · day-of-week');
+        const rDowStart = rDowHdr >= 0 ? rDowHdr + 2 : 69;
+        const rStaffHdr = findRow(1, '8 · staff performance');
+        const rStaffStart = rStaffHdr >= 0 ? rStaffHdr + 2 : 80;
+        const rYtdHdr = findRow(1, '9 · year-to-date');
+        const rYtdStart = rYtdHdr >= 0 ? rYtdHdr + 2 : 98;
+        const rYtdSnapHdr = findRow(1, 'ytd snapshot');
+        const rYtdSnapStart = rYtdSnapHdr >= 0 ? rYtdSnapHdr + 1 : 115;
+        const rDailyHdr = findRow(1, '12 · daily log');
+        const rDailyStart = rDailyHdr >= 0 ? rDailyHdr + 2 : 247;
+
         if (rows[4]) {
           next.kpis = {
             mtdSales: sn(rows[4][1], 1),
-            monthTarget: rows[35] ? sn(rows[35][5], 0) : null,
-            mtdTarget: rows[36] ? sn(rows[36][5], 1) : null,
+            monthTarget: rows[rPacingStart] ? sn(rows[rPacingStart][5], 0) : null,
+            mtdTarget: rows[rPacingStart + 1] ? sn(rows[rPacingStart + 1][5], 1) : null,
             trending: sn(rows[4][4], 1),
             balance: sn(rows[4][7], 1),
             daySale: sn(rows[4][10], 0),
@@ -733,42 +771,45 @@
           if (!kpi) continue;
           next.l2l.push({ kpi, mtd: sn(rows[r][3], 2), lm: sn(rows[r][4], 2), momPct: sn(rows[r][6] * 100, 1), ly: sn(rows[r][7], 2), l2lPct: sn(rows[r][8] * 100, 1), wtd: sn(rows[r][9], 2), lw: sn(rows[r][10], 2), wowPct: sn(rows[r][11] * 100, 1), day: sn(rows[r][12], 2), dayLw: sn(rows[r][13], 2), dayVsLwPct: sn(rows[r][14] * 100, 1) });
         }
-        for (let r = 35; r <= 51; r++) {
+        for (let r = rPacingStart; r <= rPacingStart + 18; r++) {
           const lbl = rows[r] && ss(rows[r][1]);
+          if (!lbl) break;
           const val = rows[r] && rows[r][5];
-          if (lbl && val !== null && val !== undefined) next.pacing.push({ label: lbl, value: val, note: ss(rows[r][7]) });
+          if (val !== null && val !== undefined) next.pacing.push({ label: lbl, value: val, note: ss(rows[r][7]) });
         }
-        for (let r = 45; r <= 52; r++) {
+        for (let r = rCompStart; r <= rCompStart + 10; r++) {
           const b = rows[r] && ss(rows[r][11]);
-          if (!b) continue;
+          if (!b) break;
+          if (b.toLowerCase() === 'brand' || b.toLowerCase().includes('competitor snapshot')) continue;
           next.competitors.push({ brand: b, sqft: sn(rows[r][13], 0), day: sn(rows[r][14], 0), mtd: sn(rows[r][15], 0), share: sn(rows[r][16] * 100, 1), mtdPsf: sn(rows[r][17], 0), ytd: sn(rows[r][18], 0), ams: sn(rows[r][19], 0), spsft: sn(rows[r][20], 0), amsVsUs: sn(rows[r][21] * 100, 1) });
         }
-        for (let r = 56; r <= 60; r++) {
+        for (let r = rWeeklyStart; r <= rWeeklyStart + 6; r++) {
           const w = rows[r] && ss(rows[r][1]);
-          if (!w) continue;
+          if (!w || w.toUpperCase().includes('MONTH TOTAL')) break;
           next.weekly.push({ week: w, target: sn(rows[r][3], 0), achieved: sn(rows[r][4], 0), ach: sn(rows[r][5] * 100, 1) });
         }
-        for (let r = 65; r <= 71; r++) {
+        for (let r = rDowStart; r <= rDowStart + 7; r++) {
           const d = rows[r] && ss(rows[r][1]);
-          if (!d) continue;
+          if (!d || d.toUpperCase().includes('ALL DAYS')) break;
           next.dow.push({ day: d, count: Math.round(sn(rows[r][3], 0)), totalSale: sn(rows[r][4], 0), avgSale: sn(rows[r][5], 0), avgBills: sn(rows[r][6], 1), conv: sn(rows[r][7] * 100, 1) });
         }
-        for (let r = 76; r <= 81; r++) {
+        for (let r = rStaffStart; r <= rStaffStart + 12; r++) {
           const nm = rows[r] && ss(rows[r][1]);
-          if (!nm) continue;
+          if (!nm || nm.toUpperCase().includes('MISC') || nm.toUpperCase().includes('STAFF TOTAL')) break;
           next.staff.push({ name: nm, monthTarget: sn(rows[r][3], 0), mtdTarget: sn(rows[r][4], 0), mtdSale: sn(rows[r][5], 1), ach: sn(rows[r][6] * 100, 1), daySale: sn(rows[r][7], 0), bills: Math.round(sn(rows[r][8], 0)), qty: Math.round(sn(rows[r][9], 0)), atv: sn(rows[r][10], 0), asp: sn(rows[r][11], 0), upt: sn(rows[r][12], 2), fwQty: Math.round(sn(rows[r][13], 0)), fupt: sn(rows[r][14], 2), appQty: Math.round(sn(rows[r][15], 0)), afr: sn(rows[r][16] * 100, 1), accQty: Math.round(sn(rows[r][17], 0)), sfr: sn(rows[r][18] * 100, 1), share: sn(rows[r][19] * 100, 1), trending: sn(rows[r][20], 0), balance: sn(rows[r][21], 0) });
         }
-        for (let r = 94; r <= 108; r++) {
+        for (let r = rYtdStart; r <= rYtdStart + 16; r++) {
           const m = rows[r] && ss(rows[r][1]);
-          if (!m) continue;
+          if (!m) break;
           next.ytdMonthly.push({ month: m, target: sn(rows[r][3], 0), sales: sn(rows[r][4], 0), ach: sn(rows[r][5] * 100, 1), bills: Math.round(sn(rows[r][8], 0)), atv: sn(rows[r][10], 0), upt: sn(rows[r][11], 2) });
         }
-        for (let r = 111; r <= 124; r++) {
+        for (let r = rYtdSnapStart; r <= rYtdSnapStart + 15; r++) {
           const lbl = rows[r] && ss(rows[r][1]);
+          if (!lbl) break;
           const val = rows[r] && rows[r][5];
-          if (lbl && val !== null && val !== undefined) next.ytdSnap.push({ label: lbl, value: val });
+          if (val !== null && val !== undefined) next.ytdSnap.push({ label: lbl, value: val });
         }
-        for (let r = 243; r < rows.length; r++) {
+        for (let r = rDailyStart; r < rows.length; r++) {
           const dtV = rows[r] && rows[r][1];
           if (!dtV) continue;
           const sale = sn(rows[r][4], 0);
@@ -905,8 +946,8 @@
         };
         LAST_AUDIT = { source: fileName, time: nowStr, date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }), sheets: updated.map(u => `${u} ✓`), diag: null };
         try {
-          localStorage.setItem('lakeshore_uploaded_data_v27', JSON.stringify(DATA));
-          localStorage.setItem('lakeshore_audit_v27', JSON.stringify(LAST_AUDIT));
+          localStorage.setItem('lakeshore_uploaded_data_v28', JSON.stringify(DATA));
+          localStorage.setItem('lakeshore_audit_v28', JSON.stringify(LAST_AUDIT));
         } catch (e) {}
         if (!next.kpis.mtdSales || next.kpis.mtdSales === 0) {
           showToast('Warning: Formula cache is 0 — open & Save in Excel desktop first');
@@ -1047,7 +1088,7 @@
     // Monthly Archive & What-If Calculator state
     let ARCHIVE = [];
     try {
-      const savedArch = localStorage.getItem('lakeshore_archive_v27');
+      const savedArch = localStorage.getItem('lakeshore_archive_v28');
       if (savedArch) ARCHIVE = JSON.parse(savedArch);
     } catch (e) {}
 
@@ -1067,14 +1108,14 @@
         conv: DATA.kpis.conv
       };
       ARCHIVE = [snap, ...ARCHIVE.filter(x => x.label !== label)].slice(0, 12);
-      try { localStorage.setItem('lakeshore_archive_v27', JSON.stringify(ARCHIVE)); } catch (e) {}
+      try { localStorage.setItem('lakeshore_archive_v28', JSON.stringify(ARCHIVE)); } catch (e) {}
       showToast(`Archived snapshot: ${label}`);
       render();
     }
 
     function deleteArchiveItem(idx) {
       ARCHIVE.splice(idx, 1);
-      try { localStorage.setItem('lakeshore_archive_v27', JSON.stringify(ARCHIVE)); } catch (e) {}
+      try { localStorage.setItem('lakeshore_archive_v28', JSON.stringify(ARCHIVE)); } catch (e) {}
       render();
     }
 
@@ -1387,7 +1428,7 @@
         try {
           const obj = JSON.parse(ev.target.result);
           if (obj.staffPhotos) { STAFF_PHOTOS = obj.staffPhotos; localStorage.setItem('lakeshore_staff_photos', JSON.stringify(STAFF_PHOTOS)); }
-          if (obj.archive) { ARCHIVE = obj.archive; localStorage.setItem('lakeshore_archive_v27', JSON.stringify(ARCHIVE)); }
+          if (obj.archive) { ARCHIVE = obj.archive; localStorage.setItem('lakeshore_archive_v28', JSON.stringify(ARCHIVE)); }
           showToast('Backup restored!');
           openBackupModal();
           render();
