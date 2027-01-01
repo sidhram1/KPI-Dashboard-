@@ -80,23 +80,6 @@
     </div>
   </div>
 
-  <!-- Last Month Browser Modal -->
-  <div id="lastMonthModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3">
-    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-2xl w-full p-4 space-y-3 shadow-2xl max-h-[88vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b dark:border-slate-700 pb-2">
-        <div>
-          <h2 class="font-bold text-sm">Last Month Performance</h2>
-          <p id="lmSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400">Loading previous month data…</p>
-        </div>
-        <button onclick="closeLastMonthModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
-      </div>
-      <div id="lastMonthBody" class="space-y-3 text-xs"></div>
-      <div class="flex justify-end pt-2 border-t dark:border-slate-700">
-        <button onclick="closeLastMonthModal()" class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white">Done</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Team Member WhatsApp Share Modal -->
   <div id="staffWaModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl max-h-[80vh] overflow-y-auto">
@@ -168,9 +151,17 @@
   <div class="w-full md:max-w-6xl md:mx-auto md:rounded-2xl md:border md:border-slate-200 md:dark:border-slate-800 md:shadow-lg bg-slate-50 dark:bg-slate-900 min-h-screen md:min-h-[820px] md:overflow-hidden">
     <!-- Sticky Header -->
     <header class="sticky top-0 z-30 safe-top pb-3 px-4 bg-indigo-700 dark:bg-indigo-950 text-white flex items-center justify-between shadow-sm">
-      <div class="min-w-0 pr-2">
-        <h1 class="font-bold text-sm leading-tight truncate">Lakeshore Mall Hyderabad</h1>
-        <p id="hdrDate" class="text-xs text-indigo-200 truncate">No sheet loaded · v29</p>
+      <div class="min-w-0 pr-2 flex items-center gap-2.5 flex-1">
+        <div class="min-w-0">
+          <h1 class="font-bold text-sm leading-tight truncate">Lakeshore Mall Hyderabad</h1>
+          <p id="hdrDate" class="text-xs text-indigo-200 truncate">No sheet loaded · v31</p>
+        </div>
+        <div class="ml-auto mr-1 flex items-center gap-1.5 shrink-0">
+          <select id="dateSelector" onchange="selectDate(this.value)" class="hidden px-2 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold border border-white/25 outline-none cursor-pointer shrink-0">
+          </select>
+          <select id="monthSelector" onchange="selectMonth(this.value)" class="hidden px-2 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold border border-white/25 outline-none cursor-pointer shrink-0">
+          </select>
+        </div>
       </div>
       <div class="relative shrink-0">
         <button id="menuToggleBtn" onclick="toggleAppMenu(event)" class="p-2 rounded-lg bg-white/15 hover:bg-white/25 active:bg-white/30 text-white" aria-label="Open menu" aria-expanded="false">
@@ -192,10 +183,7 @@
                 <svg class="w-4 h-4 text-indigo-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                 <span>Refresh Live Data</span>
               </button>
-              <button onclick="closeAppMenu(); openLastMonthModal()" class="w-full flex items-center gap-2.5 px-4 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 text-left text-[13px]">
-                <svg class="w-4 h-4 text-violet-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                <span>Last Month (Auto)</span>
-              </button>
+
               <label class="flex items-center gap-2.5 px-4 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer text-[13px]">
                 <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 <span class="flex-1">Upload Excel (.xlsx)</span>
@@ -389,6 +377,10 @@
     let searchCat1 = '';
     let searchDept = '';
     let charts = [];
+    let AVAILABLE_MONTHS = [];
+    let SELECTED_MONTH = '';
+    let BASE_DATA = null; // Live Dashboard data for the current month
+    let SELECTED_DATE = '';
 
     const hasVal = (v) => v !== null && v !== undefined && v !== '' && !Number.isNaN(v);
     const fmtINR = (n) => hasVal(n) ? '₹' + Math.round(n).toLocaleString('en-IN') : '—';
@@ -596,13 +588,13 @@
       const statusEl = document.getElementById('syncStatusText');
       const clearBtn = document.getElementById('btnClearMob');
       if (DATA.hasData && LAST_AUDIT.source) {
-        if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v29`;
+        if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v31`;
         const todayStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
         const isStale = LAST_AUDIT.date && LAST_AUDIT.date !== todayStr;
         if (statusEl) statusEl.innerHTML = `${isStale ? '<span class="px-1.5 py-0.5 mr-1 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 font-bold text-[9px]">CACHED</span>' : ''}<b>${LAST_AUDIT.source}</b> · ${LAST_AUDIT.time}`;
         if (clearBtn) clearBtn.classList.remove('hidden');
       } else {
-        if (hdrEl) hdrEl.textContent = `No sheet loaded · v29`;
+        if (hdrEl) hdrEl.textContent = `No sheet loaded · v31`;
         if (statusEl) statusEl.innerHTML = `Empty mode · Tap <b>⋮ Menu</b> to upload Excel`;
         if (clearBtn) clearBtn.classList.add('hidden');
       }
@@ -692,6 +684,289 @@
         rows.push(row);
       }
       return rows;
+    }
+
+    function parseAllMonthsFromDataEntry(wb) {
+      const norm = (s) => String(s || '').trim().toLowerCase();
+      const wsName = wb.SheetNames.find(n => norm(n) === 'data entry');
+      if (!wsName) return {};
+      const rows = sheetToMatrix(wb.Sheets[wsName]);
+      if (!rows.length) return {};
+
+      let hdrIdx = -1;
+      for (let r = 0; r < Math.min(10, rows.length); r++) {
+        const line = (rows[r] || []).map(c => norm(c));
+        if (line.includes('bills') && line.includes('walk-ins')) { hdrIdx = r; break; }
+      }
+      if (hdrIdx < 0) return {};
+
+      const topHdr = rows[hdrIdx - 1] || [];
+      const subHdr = rows[hdrIdx] || [];
+      const findCol = (needle, start = 0) => {
+        const t = norm(needle);
+        for (let c = start; c < subHdr.length; c++) {
+          if (norm(subHdr[c]).includes(t)) return c;
+        }
+        return -1;
+      };
+
+      const cDate = findCol('date');
+      const cTgt = findCol('day target');
+      const cBills = findCol('bills');
+      const cWalk = findCol('walk-ins');
+      const cSale = findCol('total sale');
+      const cQty = findCol('total qty');
+      const cFwQty = findCol('fw qty');
+      const cFwVal = findCol('fw value');
+      const cSockQty = findCol('socks qty');
+      const cSockVal = findCol('socks value');
+      const cBagQty = findCol('bags/acc qty');
+      const cBagVal = findCol('bags/acc value');
+      const cAppQty = findCol('app qty');
+      const cAppVal = findCol('app value');
+
+      let curTop = '';
+      const gxdCols = [];
+      for (let c = 0; c < subHdr.length; c++) {
+        if (topHdr[c] && String(topHdr[c]).trim()) curTop = String(topHdr[c]).trim();
+        const up = curTop.toUpperCase();
+        if ((up.includes('MENS') || up.includes('WOMENS') || up.includes('UNISEX') || up.includes('KIDS')) && (up.includes('·') || up.includes('-'))) {
+          if (norm(subHdr[c]) === 'qty' && subHdr[c + 1] && norm(subHdr[c + 1]).includes('value')) {
+            const sep = curTop.includes('·') ? '·' : '-';
+            const parts = curTop.split(sep).map(p => p.trim());
+            gxdCols.push({ gender: parts[0], div: parts[1] || '', qCol: c, vCol: c + 1 });
+          }
+        }
+      }
+
+      const compNames = ['Reebok', 'Adidas', 'Asics', 'Puma', 'New Balance', 'Nike'];
+      const compCols = {};
+      compNames.forEach(cn => {
+        const idx = findCol(cn);
+        if (idx >= 0) compCols[cn] = idx;
+      });
+      const cSkx = findCol('sales ₹');
+
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+      const byYm = {};
+
+      for (let r = hdrIdx + 1; r < rows.length; r++) {
+        const row = rows[r];
+        if (!row || row[cDate] === null || row[cDate] === undefined || row[cDate] === '') continue;
+        let v = row[cDate];
+        if (typeof v === 'object' && v.v !== undefined) v = v.v;
+        const dt = typeof v === 'number' ? new Date(Math.round((v - 25569) * 86400 * 1000)) : new Date(v);
+        if (isNaN(dt)) continue;
+        const sale = cSale >= 0 ? sn(row[cSale], 0) : 0;
+        const bills = cBills >= 0 ? sn(row[cBills], 0) : 0;
+        if (sale === 0 && bills === 0) continue;
+        const ym = dt.getUTCFullYear() * 12 + dt.getUTCMonth();
+        const key = `${months[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`;
+        if (!byYm[key]) byYm[key] = { key, ym, rows: [] };
+        byYm[key].rows.push({ dt, row });
+      }
+
+      const result = {};
+      Object.values(byYm).sort((a, b) => b.ym - a.ym).forEach(m => {
+        let totalSale = 0, totalTgt = 0, totalBills = 0, totalWalk = 0, totalQty = 0;
+        let fwQty = 0, appQty = 0, sockQty = 0, bagQty = 0;
+        const divMap = {
+          Footwear: { qty: 0, val: 0 },
+          Apparel: { qty: 0, val: 0 },
+          Socks: { qty: 0, val: 0 },
+          'Bags/Acc': { qty: 0, val: 0 }
+        };
+        const genMap = {};
+        const gxdMap = {};
+        const dailyLog = [];
+        const dowMap = {};
+        const compTotals = { Skechers: 0, Reebok: 0, Adidas: 0, Asics: 0, Puma: 0, 'New Balance': 0, Nike: 0 };
+        const compDaywise = [];
+
+        m.rows.forEach(({ dt, row }) => {
+          const sale = cSale >= 0 ? sn(row[cSale], 0) : 0;
+          const tgt = cTgt >= 0 ? sn(row[cTgt], 0) : 0;
+          const bills = cBills >= 0 ? sn(row[cBills], 0) : 0;
+          const walk = cWalk >= 0 ? sn(row[cWalk], 0) : 0;
+          const qty = cQty >= 0 ? sn(row[cQty], 0) : 0;
+          const fq = cFwQty >= 0 ? sn(row[cFwQty], 0) : 0;
+          const fv = cFwVal >= 0 ? sn(row[cFwVal], 0) : 0;
+          const aq = cAppQty >= 0 ? sn(row[cAppQty], 0) : 0;
+          const av = cAppVal >= 0 ? sn(row[cAppVal], 0) : 0;
+          const sq = cSockQty >= 0 ? sn(row[cSockQty], 0) : 0;
+          const sv = cSockVal >= 0 ? sn(row[cSockVal], 0) : 0;
+          const bq = cBagQty >= 0 ? sn(row[cBagQty], 0) : 0;
+          const bv = cBagVal >= 0 ? sn(row[cBagVal], 0) : 0;
+
+          totalSale += sale; totalTgt += tgt; totalBills += bills; totalWalk += walk; totalQty += qty;
+          fwQty += fq; appQty += aq; sockQty += sq; bagQty += bq;
+          divMap.Footwear.qty += fq; divMap.Footwear.val += fv;
+          divMap.Apparel.qty += aq; divMap.Apparel.val += av;
+          divMap.Socks.qty += sq; divMap.Socks.val += sv;
+          divMap['Bags/Acc'].qty += bq; divMap['Bags/Acc'].val += bv;
+
+          const dd = String(dt.getUTCDate()).padStart(2, '0');
+          const dLabel = `${dd}-${months[dt.getUTCMonth()]}`;
+          const dName = days[dt.getUTCDay()];
+          dailyLog.push({
+            date: dLabel, day: dName, target: tgt, sales: sale,
+            ach: tgt ? Math.round((sale / tgt) * 1000) / 10 : 0,
+            bills, qty,
+            conv: walk ? Math.round((bills / walk) * 1000) / 10 : 0,
+            atv: bills ? Math.round(sale / bills) : 0,
+            upt: bills ? Math.round((qty / bills) * 100) / 100 : 0
+          });
+
+          if (!dowMap[dName]) dowMap[dName] = { day: dName, count: 0, totalSale: 0, totalBills: 0, totalWalk: 0 };
+          dowMap[dName].count++; dowMap[dName].totalSale += sale; dowMap[dName].totalBills += bills; dowMap[dName].totalWalk += walk;
+
+          gxdCols.forEach(({ gender, div, qCol, vCol }) => {
+            const gq = sn(row[qCol], 0);
+            const gv = sn(row[vCol], 0);
+            if (!genMap[gender]) genMap[gender] = { qty: 0, val: 0 };
+            genMap[gender].qty += gq; genMap[gender].val += gv;
+            const gxdKey = `${gender}|${div}`;
+            if (!gxdMap[gxdKey]) gxdMap[gxdKey] = { label: gender, div, qty: 0, val: 0 };
+            gxdMap[gxdKey].qty += gq; gxdMap[gxdKey].val += gv;
+          });
+
+          const skxVal = cSkx >= 0 ? sn(row[cSkx], 0) : sale;
+          const cdRow = { date: dLabel, day: dName, Skechers: skxVal, Reebok: 0, Adidas: 0, Asics: 0, Puma: 0, NewBalance: 0, Nike: 0 };
+          compTotals.Skechers += skxVal;
+          compNames.forEach(cn => {
+            const cv = compCols[cn] !== undefined ? sn(row[compCols[cn]], 0) : 0;
+            compTotals[cn] += cv;
+            cdRow[cn === 'New Balance' ? 'NewBalance' : cn] = cv;
+          });
+          compDaywise.push(cdRow);
+        });
+
+        const divTotal = Object.values(divMap).reduce((a, b) => a + b.val, 0) || totalSale;
+        const genTotal = Object.values(genMap).reduce((a, b) => a + b.val, 0) || totalSale;
+        const compGrand = Object.values(compTotals).reduce((a, b) => a + b, 0) || 1;
+        const kpiObj = {
+          mtdSales: totalSale, monthTarget: totalTgt, mtdTarget: totalTgt,
+          trending: totalSale, balance: Math.max(0, totalTgt - totalSale),
+          daySale: dailyLog.length ? dailyLog[dailyLog.length - 1].sales : 0,
+          dayTarget: dailyLog.length ? dailyLog[dailyLog.length - 1].target : 0,
+          atv: totalBills ? Math.round(totalSale / totalBills) : 0,
+          upt: totalBills ? Math.round((totalQty / totalBills) * 100) / 100 : 0,
+          conv: totalWalk ? Math.round((totalBills / totalWalk) * 10000) / 100 : 0,
+          asp: totalQty ? Math.round(totalSale / totalQty) : 0,
+          bills: totalBills, qty: totalQty, walkins: totalWalk,
+          fwQty, fupt: totalBills ? Math.round((fwQty / totalBills) * 100) / 100 : 0,
+          sfr: totalBills ? Math.round((sockQty / totalBills) * 1000) / 10 : 0,
+          afr: totalBills ? Math.round((appQty / totalBills) * 1000) / 10 : 0
+        };
+
+        // Group into weeks
+        const weekly = [];
+        for (let i = 0; i < dailyLog.length; i += 7) {
+          const chunk = dailyLog.slice(i, i + 7);
+          const wt = chunk.reduce((a, b) => a + (b.target || 0), 0);
+          const ws = chunk.reduce((a, b) => a + (b.sales || 0), 0);
+          weekly.push({ week: `Week ${weekly.length + 1}`, target: wt, achieved: ws, ach: wt ? Math.round((ws / wt) * 1000) / 10 : 0 });
+        }
+
+        const dow = Object.values(dowMap).map(x => ({
+          day: x.day, count: x.count, totalSale: x.totalSale,
+          avgSale: x.count ? Math.round(x.totalSale / x.count) : 0,
+          avgBills: x.count ? Math.round((x.totalBills / x.count) * 10) / 10 : 0,
+          conv: x.totalWalk ? Math.round((x.totalBills / x.totalWalk) * 1000) / 10 : 0
+        }));
+
+        const competitors = Object.entries(compTotals).map(([brand, mtd]) => ({
+          brand: brand === 'Skechers' ? 'Skechers (us)' : brand,
+          sqft: 0, day: 0, mtd, share: Math.round((mtd / compGrand) * 1000) / 10,
+          mtdPsf: 0, ytd: mtd, ams: mtd, spsft: 0, amsVsUs: compTotals.Skechers ? Math.round((mtd / compTotals.Skechers) * 1000) / 10 : 0
+        }));
+
+        result[m.key] = {
+          hasData: true,
+          reportDate: `${m.key} (Full Month · ${dailyLog.length}d)`,
+          dayOfMonth: String(dailyLog.length),
+          daysLeft: 0,
+          kpis: kpiObj,
+          periods: {
+            DAY: { target: kpiObj.dayTarget, sales: kpiObj.daySale, ach: kpiObj.dayTarget ? Math.round((kpiObj.daySale/kpiObj.dayTarget)*1000)/10 : 0, bills: dailyLog.length?dailyLog[dailyLog.length-1].bills:0, qty: dailyLog.length?dailyLog[dailyLog.length-1].qty:0, walkins: 0, conv: dailyLog.length?dailyLog[dailyLog.length-1].conv:0, atv: dailyLog.length?dailyLog[dailyLog.length-1].atv:0, asp: 0, upt: dailyLog.length?dailyLog[dailyLog.length-1].upt:0, fwQty: 0, fupt: 0, sfr: 0, afr: 0 },
+            WTD: { target: weekly.length?weekly[weekly.length-1].target:0, sales: weekly.length?weekly[weekly.length-1].achieved:0, ach: weekly.length?weekly[weekly.length-1].ach:0, bills: 0, qty: 0, walkins: 0, conv: 0, atv: 0, asp: 0, upt: 0, fwQty: 0, fupt: 0, sfr: 0, afr: 0 },
+            MTD: { target: totalTgt, sales: totalSale, ach: totalTgt?Math.round((totalSale/totalTgt)*1000)/10:0, bills: totalBills, qty: totalQty, walkins: totalWalk, conv: kpiObj.conv, atv: kpiObj.atv, asp: kpiObj.asp, upt: kpiObj.upt, fwQty, fupt: kpiObj.fupt, sfr: kpiObj.sfr, afr: kpiObj.afr }
+          },
+          l2l: [], pacing: [], weekly, dow, ytdMonthly: [], ytdSnap: [], dailyLog,
+          divCards: [
+            { title: 'MONTH SALE (₹)', value: totalSale, sub: `${dailyLog.length} trading days` },
+            { title: 'TOTAL QTY', value: totalQty, sub: `UPT ${kpiObj.upt}` },
+            { title: 'TOTAL BILLS', value: totalBills, sub: `ATV ${fmtINR(kpiObj.atv)}` },
+            { title: 'FOOTWEAR SHARE', value: divTotal ? (divMap.Footwear.val / divTotal) : 0, sub: `${fwQty} qty` }
+          ],
+          divWise: Object.entries(divMap).map(([name, v]) => ({ name, dayQty: 0, dayVal: 0, wtdVal: 0, qty: v.qty, val: v.val, qtyPct: totalQty?Math.round((v.qty/totalQty)*1000)/10:0, share: divTotal?Math.round((v.val/divTotal)*1000)/10:0, sohQty: 0, asp: v.qty?Math.round(v.val/v.qty):0 })),
+          genderWise: Object.entries(genMap).map(([name, v]) => ({ name, dayQty: 0, dayVal: 0, wtdVal: 0, qty: v.qty, val: v.val, qtyPct: totalQty?Math.round((v.qty/totalQty)*1000)/10:0, share: genTotal?Math.round((v.val/genTotal)*1000)/10:0, sohQty: 0, asp: v.qty?Math.round(v.val/v.qty):0 })),
+          contribDiv: [], contribGender: [],
+          gxd: Object.values(gxdMap).map(r => ({ label: r.label, div: r.div, dayQty: 0, dayVal: 0, wtdVal: 0, qty: r.qty, val: r.val, share: genTotal?Math.round((r.val/genTotal)*1000)/10:0 })),
+          cat1Sales: [], deptSales: [],
+          stock: { total60dSale: null, totalCloseSoh: null, totalCloseVal: null, stockoutFast: null, fast: { count: null, saleQty: null, netSale: null, saleShare: null, closeSoh: null, closeVal: null, sohShare: null }, slow: { count: null, saleQty: null, netSale: null, saleShare: null, closeSoh: null, closeVal: null, sohShare: null }, fastArticles: [], slowArticles: [] },
+          staff: [], staffRecon: [], teamDaywise: {},
+          competitors, compDaywise
+        };
+      });
+      return result;
+    }
+
+    function updateMonthSelectorUI() {
+      const sel = document.getElementById('monthSelector');
+      if (!sel) return;
+      if (AVAILABLE_MONTHS.length <= 1) {
+        sel.classList.add('hidden');
+        return;
+      }
+      sel.innerHTML = AVAILABLE_MONTHS.map(m => `<option value="${m}" ${m===SELECTED_MONTH?'selected':''}>${m}</option>`).join('');
+      sel.classList.remove('hidden');
+    }
+
+    function selectMonth(monthKey) {
+      if (!monthKey || !BASE_DATA) return;
+      SELECTED_MONTH = monthKey;
+      const latestKey = AVAILABLE_MONTHS[0];
+      if (monthKey === latestKey) {
+        DATA = BASE_DATA;
+        showToast(`Viewing live month: ${monthKey}`);
+      } else if (BASE_DATA.monthsMap && BASE_DATA.monthsMap[monthKey]) {
+        const mData = BASE_DATA.monthsMap[monthKey];
+        // Preserve stock & team photos from base if desired
+        DATA = Object.assign({}, mData, { monthsMap: BASE_DATA.monthsMap });
+        showToast(`Viewing full report: ${monthKey}`);
+      }
+      updateSyncBanner();
+      SELECTED_DATE = '';
+      updateMonthSelectorUI();
+      updateDateSelectorUI();
+      render();
+    }
+
+
+    function updateDateSelectorUI() {
+      const sel = document.getElementById('dateSelector');
+      if (!sel) return;
+      const dates = (DATA.dailyLog || []).map(d => d.date).filter(Boolean);
+      if (!dates.length) {
+        sel.classList.add('hidden');
+        return;
+      }
+      const uniqueDates = [...new Set(dates)];
+      const cur = SELECTED_DATE && uniqueDates.includes(SELECTED_DATE) ? SELECTED_DATE : uniqueDates[uniqueDates.length - 1];
+      sel.innerHTML = `<option value="">Latest Day</option>` + uniqueDates.map(dt => `<option value="${dt}" ${dt===SELECTED_DATE?'selected':''}>${dt}</option>`).join('');
+      sel.classList.remove('hidden');
+    }
+
+    function selectDate(dateKey) {
+      SELECTED_DATE = dateKey || '';
+      if (!SELECTED_DATE) {
+        showToast('Showing latest report day');
+      } else {
+        showToast(`Filtered report to ${SELECTED_DATE}`);
+      }
+      render();
     }
 
     function parseLastMonthFromDataEntry(wb) {
@@ -836,10 +1111,12 @@
         return key ? wb.Sheets[key] : null;
       };
 
-      // Parse Last Month automatically from Data Entry sheet
+      // Parse ALL months automatically from Data Entry sheet for one-tap Month Selector
+      let monthsMap = {};
       try {
-        next.lastMonthAuto = parseLastMonthFromDataEntry(wb);
-        if (next.lastMonthAuto) updated.push(`Last Month (${next.lastMonthAuto.label}, ${next.lastMonthAuto.days}d)`);
+        monthsMap = parseAllMonthsFromDataEntry(wb) || {};
+        const mKeys = Object.keys(monthsMap);
+        if (mKeys.length) updated.push(`Months (${mKeys.join(', ')})`);
       } catch (e) {}
 
       // 1. Dashboard Sheet
@@ -976,19 +1253,19 @@
           if (!nm) continue;
           const qty = Math.round(sn(rows[r][7], 0));
           const val = sn(rows[r][8], 1);
-          next.divWise.push({ name: nm, dayQty: Math.round(sn(rows[r][4], 0)), dayVal: sn(rows[r][5], 0), wtdVal: sn(rows[r][6], 0), qty, val, qtyPct: sn(rows[r][9] * 100, 1), share: sn(rows[r][10] * 100, 1), sohQty: Math.round(sn(rows[r][11], 0)), asp: qty ? Math.round(val / qty) : 0 });
+          const _dAsp = qty ? Math.round(val / qty) : 0; const _dWtdVal = sn(rows[r][6], 0); next.divWise.push({ name: nm, dayQty: Math.round(sn(rows[r][4], 0)), dayVal: sn(rows[r][5], 0), wtdVal: _dWtdVal, wtdQty: _dAsp ? Math.round(_dWtdVal / _dAsp) : 0, qty, val, qtyPct: sn(rows[r][9] * 100, 1), share: sn(rows[r][10] * 100, 1), sohQty: Math.round(sn(rows[r][11], 0)), asp: _dAsp });
         }
         for (let r = 16; r <= 20; r++) {
           const nm = rows[r] && ss(rows[r][1]);
           if (!nm) continue;
           const qty = Math.round(sn(rows[r][7], 0));
           const val = sn(rows[r][8], 1);
-          next.genderWise.push({ name: nm, dayQty: Math.round(sn(rows[r][4], 0)), dayVal: sn(rows[r][5], 0), wtdVal: sn(rows[r][6], 0), qty, val, qtyPct: sn(rows[r][9] * 100, 1), share: sn(rows[r][10] * 100, 1), sohQty: Math.round(sn(rows[r][11], 0)), asp: qty ? Math.round(val / qty) : 0 });
+          const _gAsp = qty ? Math.round(val / qty) : 0; const _gWtdVal = sn(rows[r][6], 0); next.genderWise.push({ name: nm, dayQty: Math.round(sn(rows[r][4], 0)), dayVal: sn(rows[r][5], 0), wtdVal: _gWtdVal, wtdQty: _gAsp ? Math.round(_gWtdVal / _gAsp) : 0, qty, val, qtyPct: sn(rows[r][9] * 100, 1), share: sn(rows[r][10] * 100, 1), sohQty: Math.round(sn(rows[r][11], 0)), asp: _gAsp });
         }
         for (let r = 41; r <= 54; r++) {
           const g = rows[r] && ss(rows[r][1]);
           if (!g) continue;
-          next.gxd.push({ label: g, div: ss(rows[r][3]), dayQty: Math.round(sn(rows[r][4], 0)), dayVal: sn(rows[r][5], 0), wtdVal: sn(rows[r][6], 0), qty: Math.round(sn(rows[r][7], 0)), val: sn(rows[r][8], 1), share: sn(rows[r][9] * 100, 1) });
+          const _gxQty = Math.round(sn(rows[r][7], 0)); const _gxVal = sn(rows[r][8], 1); const _gxAsp = _gxQty ? _gxVal / _gxQty : 0; const _gxWtdVal = sn(rows[r][6], 0); next.gxd.push({ label: g, div: ss(rows[r][3]), dayQty: Math.round(sn(rows[r][4], 0)), dayVal: sn(rows[r][5], 0), wtdVal: _gxWtdVal, wtdQty: _gxAsp ? Math.round(_gxWtdVal / _gxAsp) : 0, qty: _gxQty, val: _gxVal, share: sn(rows[r][9] * 100, 1) });
         }
         for (let r = 58; r <= 99; r++) {
           const nm = rows[r] && ss(rows[r][1]);
@@ -1076,7 +1353,15 @@
 
       if (updated.length) {
         next.hasData = true;
+        next.monthsMap = monthsMap;
+        BASE_DATA = next;
+        AVAILABLE_MONTHS = Object.keys(monthsMap);
+        if (!SELECTED_MONTH || !AVAILABLE_MONTHS.includes(SELECTED_MONTH)) {
+          SELECTED_MONTH = AVAILABLE_MONTHS[0] || '';
+        }
         DATA = next;
+        updateMonthSelectorUI();
+        updateDateSelectorUI();
         selectedStaff = DATA.staff[0]?.name || Object.keys(DATA.teamDaywise)[0] || '';
         const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
         LAST_AUDIT = { source: fileName, time: nowStr, date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }), sheets: updated.map(u => `${u} ✓`), diag: null };
@@ -1749,18 +2034,18 @@
         <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
           <h3 class="text-sm font-bold mb-2">1 · Division-Wise (with Totals)</h3>
           ${DATA.divWise.length ? `<canvas id="divChart" height="140"></canvas>` : `<div class="h-24 flex items-center justify-center rounded-lg border border-dashed border-slate-300 dark:border-slate-700 text-[10px] text-slate-400">Chart populates after upload</div>`}
-          <div class="overflow-x-auto mt-2"><table class="w-full text-xs text-left whitespace-nowrap"><thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-2 pr-2.5">Division</th><th class="pr-2">MTD Qty</th><th class="pr-2">MTD ₹</th><th class="pr-2">Share %</th><th class="pr-2">SOH Qty</th><th>ASP ₹</th></tr></thead><tbody>${DATA.divWise.length ? DATA.divWise.map(d => `<tr class="border-b dark:border-slate-700/50 ${d.name.includes('TOTAL')?'font-bold bg-indigo-50 dark:bg-indigo-950/30':''}"><td class="py-2 pr-2.5 font-bold">${d.name}</td><td class="pr-2">${d.qty.toLocaleString('en-IN')}</td><td class="pr-2">${fmtINR(d.val)}</td><td class="pr-2">${d.share}%</td><td class="pr-2">${d.sohQty.toLocaleString('en-IN')}</td><td>${fmtINR(d.asp)}</td></tr>`).join('') : emptyRow(6)}</tbody></table></div>
+          <div class="overflow-x-auto mt-2"><table class="w-full text-xs text-left whitespace-nowrap"><thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-2 pr-2.5">Division</th><th class="pr-2">Day Qty</th><th class="pr-2">WTD Qty</th><th class="pr-2">MTD Qty</th><th class="pr-2">MTD ₹</th><th class="pr-2">Share %</th><th class="pr-2">SOH Qty</th><th>ASP ₹</th></tr></thead><tbody>${DATA.divWise.length ? DATA.divWise.map(d => `<tr class="border-b dark:border-slate-700/50 ${d.name.includes('TOTAL')?'font-bold bg-indigo-50 dark:bg-indigo-950/30':''}"><td class="py-2 pr-2.5 font-bold">${d.name}</td><td class="pr-2 font-semibold text-emerald-600 dark:text-emerald-400">${fmtNum(d.dayQty)}</td><td class="pr-2 font-semibold text-indigo-600 dark:text-indigo-300">${fmtNum(d.wtdQty)}</td><td class="pr-2">${d.qty.toLocaleString('en-IN')}</td><td class="pr-2">${fmtINR(d.val)}</td><td class="pr-2">${d.share}%</td><td class="pr-2">${d.sohQty.toLocaleString('en-IN')}</td><td>${fmtINR(d.asp)}</td></tr>`).join('') : emptyRow(8)}</tbody></table></div>
         </div>
 
         <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
           <h3 class="text-sm font-bold mb-2">2 · Gender-Wise (with Totals)</h3>
           ${DATA.genderWise.length ? `<div class="max-w-[210px] mx-auto"><canvas id="genderChart" height="190"></canvas></div>` : `<div class="h-24 flex items-center justify-center rounded-lg border border-dashed border-slate-300 dark:border-slate-700 text-[10px] text-slate-400">Chart populates after upload</div>`}
-          <div class="overflow-x-auto mt-2"><table class="w-full text-xs text-left whitespace-nowrap"><thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-2 pr-2.5">Gender</th><th class="pr-2">MTD Qty</th><th class="pr-2">MTD ₹</th><th class="pr-2">Share %</th><th class="pr-2">SOH Qty</th><th>ASP ₹</th></tr></thead><tbody>${DATA.genderWise.length ? DATA.genderWise.map(g => `<tr class="border-b dark:border-slate-700/50 ${g.name.includes('TOTAL')?'font-bold bg-indigo-50 dark:bg-indigo-950/30':''}"><td class="py-2 pr-2.5 font-bold">${g.name}</td><td class="pr-2">${g.qty.toLocaleString('en-IN')}</td><td class="pr-2">${fmtINR(g.val)}</td><td class="pr-2">${g.share}%</td><td class="pr-2">${g.sohQty.toLocaleString('en-IN')}</td><td>${fmtINR(g.asp)}</td></tr>`).join('') : emptyRow(6)}</tbody></table></div>
+          <div class="overflow-x-auto mt-2"><table class="w-full text-xs text-left whitespace-nowrap"><thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-2 pr-2.5">Gender</th><th class="pr-2">Day Qty</th><th class="pr-2">WTD Qty</th><th class="pr-2">MTD Qty</th><th class="pr-2">MTD ₹</th><th class="pr-2">Share %</th><th class="pr-2">SOH Qty</th><th>ASP ₹</th></tr></thead><tbody>${DATA.genderWise.length ? DATA.genderWise.map(g => `<tr class="border-b dark:border-slate-700/50 ${g.name.includes('TOTAL')?'font-bold bg-indigo-50 dark:bg-indigo-950/30':''}"><td class="py-2 pr-2.5 font-bold">${g.name}</td><td class="pr-2 font-semibold text-emerald-600 dark:text-emerald-400">${fmtNum(g.dayQty)}</td><td class="pr-2 font-semibold text-indigo-600 dark:text-indigo-300">${fmtNum(g.wtdQty)}</td><td class="pr-2">${g.qty.toLocaleString('en-IN')}</td><td class="pr-2">${fmtINR(g.val)}</td><td class="pr-2">${g.share}%</td><td class="pr-2">${g.sohQty.toLocaleString('en-IN')}</td><td>${fmtINR(g.asp)}</td></tr>`).join('') : emptyRow(8)}</tbody></table></div>
         </div>
 
         <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
           <h3 class="text-sm font-bold mb-2">4 · Gender × Division</h3>
-          <div class="overflow-x-auto"><table class="w-full text-xs text-left whitespace-nowrap"><thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-2 pr-2.5">Gender</th><th class="pr-2">Division</th><th class="pr-2">MTD Qty</th><th class="pr-2">MTD ₹</th><th>Share %</th></tr></thead><tbody>${DATA.gxd.length ? DATA.gxd.map(r => `<tr class="border-b dark:border-slate-700/50 ${r.label.includes('TOTAL')?'font-bold bg-indigo-50 dark:bg-indigo-950/30':''}"><td class="py-2 pr-2.5">${r.label}</td><td class="pr-2">${r.div}</td><td class="pr-2">${r.qty}</td><td class="pr-2">${fmtINR(r.val)}</td><td>${r.share}%</td></tr>`).join('') : emptyRow(5)}</tbody></table></div>
+          <div class="overflow-x-auto"><table class="w-full text-xs text-left whitespace-nowrap"><thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-2 pr-2.5">Gender</th><th class="pr-2">Division</th><th class="pr-2">Day Qty</th><th class="pr-2">WTD Qty</th><th class="pr-2">MTD Qty</th><th class="pr-2">MTD ₹</th><th>Share %</th></tr></thead><tbody>${DATA.gxd.length ? DATA.gxd.map(r => `<tr class="border-b dark:border-slate-700/50 ${r.label.includes('TOTAL')?'font-bold bg-indigo-50 dark:bg-indigo-950/30':''}"><td class="py-2 pr-2.5">${r.label}</td><td class="pr-2">${r.div}</td><td class="pr-2 font-semibold text-emerald-600 dark:text-emerald-400">${fmtNum(r.dayQty)}</td><td class="pr-2 font-semibold text-indigo-600 dark:text-indigo-300">${fmtNum(r.wtdQty)}</td><td class="pr-2">${r.qty}</td><td class="pr-2">${fmtINR(r.val)}</td><td>${r.share}%</td></tr>`).join('') : emptyRow(7)}</tbody></table></div>
         </div>
 
         <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
@@ -1883,34 +2168,95 @@
 
       return subBtns + `
         <div class="space-y-3">
-          ${DATA.staff.length ? DATA.staff.map((s, i) => `<div class="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm">
-            <div class="flex items-start gap-3.5">
-              ${avatarHTML(s.name, 'w-20 h-20')}
-              <div class="flex-1 min-w-0">
-                <div class="flex justify-between items-center gap-2">
-                  <div class="font-bold text-sm truncate">#${i+1} ${s.name}</div>
-                  <div class="flex items-center gap-2 shrink-0">
-                    <button onclick="shareStaffWhatsApp('${s.name.replace(/'/g, "\\'")}')" class="px-2.5 py-1 text-[10px] font-semibold rounded-md bg-emerald-600 text-white hover:bg-emerald-700">WA</button>
-                    <span class="text-xs font-bold ${s.ach>=100?'text-emerald-600':s.ach>=70?'text-amber-500':'text-rose-500'}">${s.ach}% Ach</span>
+          ${DATA.staff.length ? DATA.staff.map((s, i) => {
+            const dwRows = DATA.teamDaywise[s.name] || [];
+            const dayRow = SELECTED_DATE
+              ? (dwRows.find(r => r.date === SELECTED_DATE) || null)
+              : (dwRows.length ? dwRows[dwRows.length - 1] : null);
+            const rDaySale = dayRow ? dayRow.sale : s.daySale;
+            const rDayQty = dayRow ? dayRow.qty : 0;
+            const rDayFw = dayRow ? dayRow.fw : 0;
+            const rDayApp = dayRow ? dayRow.app : 0;
+            const rDayAcc = dayRow ? dayRow.acc : 0;
+            const rDayBills = dayRow ? dayRow.bills : 0;
+            const rDayAch = dayRow ? dayRow.ach : null;
+
+            const last7 = dwRows.slice(-7);
+            const wtdQty = last7.reduce((a, b) => a + (b.qty || 0), 0);
+            const wtdFw = last7.reduce((a, b) => a + (b.fw || 0), 0);
+            const wtdApp = last7.reduce((a, b) => a + (b.app || 0), 0);
+            const wtdAcc = last7.reduce((a, b) => a + (b.acc || 0), 0);
+            const wtdSale = last7.reduce((a, b) => a + (b.sale || 0), 0);
+            const wtdTgt = last7.reduce((a, b) => a + (b.target || 0), 0);
+            const wtdAch = wtdTgt > 0 ? Math.round((wtdSale / wtdTgt) * 1000) / 10 : null;
+
+            return `<div class="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm space-y-3">
+              <div class="flex items-center gap-3.5">
+                ${avatarHTML(s.name, 'w-20 h-20')}
+                <div class="flex-1 min-w-0">
+                  <div class="flex justify-between items-center gap-2">
+                    <div class="font-bold text-base truncate">#${i+1} ${s.name}</div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <button onclick="shareStaffWhatsApp('${s.name.replace(/'/g, "\'")}')" class="px-2.5 py-1 text-[10px] font-semibold rounded-md bg-emerald-600 text-white hover:bg-emerald-700">WA</button>
+                      <span class="text-xs font-bold ${s.ach>=100?'text-emerald-600':s.ach>=70?'text-amber-500':'text-rose-500'}">${s.ach}% Ach</span>
+                    </div>
+                  </div>
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">MTD <b>${fmtL(s.mtdSale)}</b> / ${fmtL(s.monthTarget)} · Bal <b>${fmtL(s.balance)}</b> · Trend <b>${fmtL(s.trending)}</b></div>
+                  <div class="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full mt-1.5 overflow-hidden">
+                    <div class="bg-indigo-600 h-full" style="width:${Math.min(100, s.ach)}%"></div>
                   </div>
                 </div>
-                <div class="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full mt-1.5 overflow-hidden">
-                  <div class="bg-indigo-600 h-full" style="width:${Math.min(100, s.ach)}%"></div>
+              </div>
+
+              <!-- Report Day & WTD Qty Matrix -->
+              <div class="grid grid-cols-2 gap-2 text-[11px]">
+                <div class="rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50 p-2.5 space-y-1">
+                  <div class="font-bold text-emerald-700 dark:text-emerald-300 flex justify-between">
+                    <span>Report Day ${dayRow ? '('+dayRow.date+')' : ''}</span>
+                    <span>${hasVal(rDayAch) ? rDayAch+'%' : ''}</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-x-2 gap-y-0.5">
+                    <span>Sale: <b>${fmtINR(rDaySale)}</b></span>
+                    <span>Bills: <b>${fmtNum(rDayBills)}</b></span>
+                    <span>Qty: <b>${fmtNum(rDayQty)}</b></span>
+                    <span>FW: <b>${fmtNum(rDayFw)}</b></span>
+                    <span>App: <b>${fmtNum(rDayApp)}</b></span>
+                    <span>Acc: <b>${fmtNum(rDayAcc)}</b></span>
+                  </div>
                 </div>
-                <div class="grid grid-cols-3 gap-x-2 gap-y-1.5 text-xs mt-2.5 text-slate-600 dark:text-slate-300">
-                  <div>MTD: <b>${fmtL(s.mtdSale)}</b></div>
-                  <div>Day: <b>${fmtINR(s.daySale)}</b></div>
-                  <div>Bal: <b>${fmtL(s.balance)}</b></div>
-                  <div>Qty: <b class="text-indigo-600 dark:text-indigo-300">${fmtNum(s.qty)}</b></div>
-                  <div>Bills: <b>${fmtNum(s.bills)}</b></div>
-                  <div>Share: <b>${fmtPct(s.share, 1)}</b></div>
-                  <div>ATV: <b>${fmtINR(s.atv)}</b></div>
-                  <div>UPT: <b>${fmtNum(s.upt, 2)}</b></div>
-                  <div>SFR: <b>${fmtPct(s.sfr, 1)}</b></div>
+                <div class="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/50 p-2.5 space-y-1">
+                  <div class="font-bold text-indigo-700 dark:text-indigo-300 flex justify-between">
+                    <span>Week Till Date (7d)</span>
+                    <span>${hasVal(wtdAch) ? wtdAch+'%' : ''}</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-x-2 gap-y-0.5">
+                    <span>Sale: <b>${fmtL(wtdSale)}</b></span>
+                    <span>Qty: <b>${fmtNum(wtdQty)}</b></span>
+                    <span>FW: <b>${fmtNum(wtdFw)}</b></span>
+                    <span>App: <b>${fmtNum(wtdApp)}</b></span>
+                    <span>Acc: <b>${fmtNum(wtdAcc)}</b></span>
+                    <span>Share: <b>${fmtPct(s.share,1)}</b></span>
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>`).join('') : `<div class="bg-white dark:bg-slate-800 rounded-xl p-6 text-center text-xs text-slate-400 border border-dashed border-slate-300 dark:border-slate-700">Upload your Excel workbook to see team cards.</div>`}
+
+              <!-- Full MTD KPI Matrix -->
+              <div class="grid grid-cols-4 gap-1.5 text-center text-[11px] bg-slate-50 dark:bg-slate-900/50 rounded-xl p-2 border border-slate-100 dark:border-slate-700/60">
+                <div><span class="text-slate-400 block text-[9px]">MTD Qty</span><b>${fmtNum(s.qty)}</b></div>
+                <div><span class="text-slate-400 block text-[9px]">Bills</span><b>${fmtNum(s.bills)}</b></div>
+                <div><span class="text-slate-400 block text-[9px]">FW Qty</span><b>${fmtNum(s.fwQty)}</b></div>
+                <div><span class="text-slate-400 block text-[9px]">FUPT</span><b>${fmtNum(s.fupt,2)}</b></div>
+                <div><span class="text-slate-400 block text-[9px]">App Qty</span><b>${fmtNum(s.appQty)}</b></div>
+                <div><span class="text-slate-400 block text-[9px]">AFR</span><b>${fmtPct(s.afr,1)}</b></div>
+                <div><span class="text-slate-400 block text-[9px]">Acc Qty</span><b>${fmtNum(s.accQty)}</b></div>
+                <div><span class="text-slate-400 block text-[9px]">SFR</span><b>${fmtPct(s.sfr,1)}</b></div>
+                <div><span class="text-slate-400 block text-[9px]">ATV</span><b>${fmtINR(s.atv)}</b></div>
+                <div><span class="text-slate-400 block text-[9px]">ASP</span><b>${fmtINR(s.asp)}</b></div>
+                <div><span class="text-slate-400 block text-[9px]">UPT</span><b>${fmtNum(s.upt,2)}</b></div>
+                <div><span class="text-slate-400 block text-[9px]">Share</span><b>${fmtPct(s.share,1)}</b></div>
+              </div>
+            </div>`;
+          }).join('') : `<div class="bg-white dark:bg-slate-800 rounded-xl p-6 text-center text-xs text-slate-400 border border-dashed border-slate-300 dark:border-slate-700">Upload your Excel workbook to see team cards.</div>`}
         </div>`;
     }
 
