@@ -154,12 +154,10 @@
       <div class="min-w-0 pr-2 flex items-center gap-2.5 flex-1">
         <div class="min-w-0">
           <h1 class="font-bold text-sm leading-tight truncate">Lakeshore Mall Hyderabad</h1>
-          <p id="hdrDate" class="text-xs text-indigo-200 truncate">No sheet loaded · v31</p>
+          <p id="hdrDate" class="text-xs text-indigo-200 truncate">No sheet loaded · v35</p>
         </div>
         <div class="ml-auto mr-1 flex items-center gap-1.5 shrink-0">
-          <select id="dateSelector" onchange="selectDate(this.value)" class="hidden px-2 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold border border-white/25 outline-none cursor-pointer shrink-0">
-          </select>
-          <select id="monthSelector" onchange="selectMonth(this.value)" class="hidden px-2 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold border border-white/25 outline-none cursor-pointer shrink-0">
+          <select id="monthSelector" onchange="selectMonth(this.value)" class="hidden px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold border border-white/25 outline-none cursor-pointer shrink-0">
           </select>
         </div>
       </div>
@@ -588,13 +586,13 @@
       const statusEl = document.getElementById('syncStatusText');
       const clearBtn = document.getElementById('btnClearMob');
       if (DATA.hasData && LAST_AUDIT.source) {
-        if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v31`;
+        if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v35`;
         const todayStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
         const isStale = LAST_AUDIT.date && LAST_AUDIT.date !== todayStr;
         if (statusEl) statusEl.innerHTML = `${isStale ? '<span class="px-1.5 py-0.5 mr-1 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 font-bold text-[9px]">CACHED</span>' : ''}<b>${LAST_AUDIT.source}</b> · ${LAST_AUDIT.time}`;
         if (clearBtn) clearBtn.classList.remove('hidden');
       } else {
-        if (hdrEl) hdrEl.textContent = `No sheet loaded · v31`;
+        if (hdrEl) hdrEl.textContent = `No sheet loaded · v35`;
         if (statusEl) statusEl.innerHTML = `Empty mode · Tap <b>⋮ Menu</b> to upload Excel`;
         if (clearBtn) clearBtn.classList.add('hidden');
       }
@@ -686,6 +684,102 @@
       return rows;
     }
 
+
+    function parseStaffByMonthFromSDayWise(wb) {
+      const norm = (s) => String(s || '').trim().toLowerCase();
+      const wsName = wb.SheetNames.find(n => norm(n) === 's day wise');
+      if (!wsName) return {};
+      const rows = sheetToMatrix(wb.Sheets[wsName]);
+      if (!rows.length) return {};
+
+      const staffCols = [
+        ['Suresh K', 1],
+        ['Mickel', 12],
+        ['Adil', 23],
+        ['Amer', 34],
+        ['Srividhya', 45],
+        ['Prashanth', 56]
+      ];
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+      const byMonth = {};
+
+      staffCols.forEach(([name, col]) => {
+        for (let r = 2; r < rows.length; r++) {
+          const row = rows[r];
+          if (!row) continue;
+          const cellDt = row[col];
+          if (!cellDt) continue;
+          const dtStr = ss(cellDt).toLowerCase();
+          if (dtStr === 'total' || dtStr === 'month total' || dtStr === 'grand total') continue;
+          let v = cellDt;
+          if (typeof v === 'object' && v.v !== undefined) v = v.v;
+          const dt = typeof v === 'number' ? new Date(Math.round((v - 25569) * 86400 * 1000)) : new Date(v);
+          if (isNaN(dt)) continue;
+          const mKey = `${months[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`;
+          if (!byMonth[mKey]) byMonth[mKey] = { teamDaywise: {}, totals: {} };
+          if (!byMonth[mKey].teamDaywise[name]) byMonth[mKey].teamDaywise[name] = [];
+          if (!byMonth[mKey].totals[name]) {
+            byMonth[mKey].totals[name] = { name, monthTarget: 0, mtdTarget: 0, mtdSale: 0, daySale: 0, bills: 0, qty: 0, fwQty: 0, appQty: 0, accQty: 0 };
+          }
+          const target = sn(row[col + 2], 0);
+          const sale = sn(row[col + 3], 0);
+          const ach = sn(row[col + 4] * 100, 1);
+          const bills = Math.round(sn(row[col + 5], 0));
+          const qty = Math.round(sn(row[col + 6], 0));
+          const fw = Math.round(sn(row[col + 7], 0));
+          const app = Math.round(sn(row[col + 8], 0));
+          const acc = Math.round(sn(row[col + 9], 0));
+          const dd = String(dt.getUTCDate()).padStart(2, '0');
+          const dLabel = `${dd}-${months[dt.getUTCMonth()]}`;
+          const dName = ss(row[col + 1]).slice(0, 3) || days[dt.getUTCDay()];
+
+          byMonth[mKey].teamDaywise[name].push({ date: dLabel, day: dName, target, sale, ach, bills, qty, fw, app, acc });
+          const t = byMonth[mKey].totals[name];
+          t.monthTarget += target;
+          t.mtdTarget += target;
+          t.mtdSale += sale;
+          t.daySale = sale;
+          t.bills += bills;
+          t.qty += qty;
+          t.fwQty += fw;
+          t.appQty += app;
+          t.accQty += acc;
+        }
+      });
+
+      // Convert totals into full staff KPI arrays
+      const result = {};
+      Object.entries(byMonth).forEach(([mKey, obj]) => {
+        const list = Object.values(obj.totals);
+        const grandSale = list.reduce((a, b) => a + b.mtdSale, 0) || 1;
+        const staffArr = list.map(t => ({
+          name: t.name,
+          monthTarget: t.monthTarget,
+          mtdTarget: t.mtdTarget,
+          mtdSale: t.mtdSale,
+          ach: t.mtdTarget ? Math.round((t.mtdSale / t.mtdTarget) * 1000) / 10 : 0,
+          daySale: t.daySale,
+          bills: t.bills,
+          qty: t.qty,
+          atv: t.bills ? Math.round(t.mtdSale / t.bills) : 0,
+          asp: t.qty ? Math.round(t.mtdSale / t.qty) : 0,
+          upt: t.bills ? Math.round((t.qty / t.bills) * 100) / 100 : 0,
+          fwQty: t.fwQty,
+          fupt: t.bills ? Math.round((t.fwQty / t.bills) * 100) / 100 : 0,
+          appQty: t.appQty,
+          afr: t.bills ? Math.round((t.appQty / t.bills) * 1000) / 10 : 0,
+          accQty: t.accQty,
+          sfr: t.bills ? Math.round((t.accQty / t.bills) * 1000) / 10 : 0,
+          share: Math.round((t.mtdSale / grandSale) * 1000) / 10,
+          trending: t.mtdSale,
+          balance: Math.max(0, t.monthTarget - t.mtdSale)
+        })).sort((a, b) => b.mtdSale - a.mtdSale);
+        result[mKey] = { staff: staffArr, teamDaywise: obj.teamDaywise };
+      });
+      return result;
+    }
+
     function parseAllMonthsFromDataEntry(wb) {
       const norm = (s) => String(s || '').trim().toLowerCase();
       const wsName = wb.SheetNames.find(n => norm(n) === 'data entry');
@@ -724,6 +818,8 @@
       const cBagVal = findCol('bags/acc value');
       const cAppQty = findCol('app qty');
       const cAppVal = findCol('app value');
+      const cLySale = findCol('ly sale');
+      const cLyQty = findCol('ly qty');
 
       let curTop = '';
       const gxdCols = [];
@@ -767,9 +863,12 @@
         byYm[key].rows.push({ dt, row });
       }
 
+      const sortedMonths = Object.values(byYm).sort((a, b) => b.ym - a.ym);
+      const ytdMonthlyAll = [];
       const result = {};
-      Object.values(byYm).sort((a, b) => b.ym - a.ym).forEach(m => {
-        let totalSale = 0, totalTgt = 0, totalBills = 0, totalWalk = 0, totalQty = 0;
+
+      sortedMonths.forEach(m => {
+        let totalSale = 0, totalTgt = 0, totalBills = 0, totalWalk = 0, totalQty = 0, totalLySale = 0, totalLyQty = 0;
         let fwQty = 0, appQty = 0, sockQty = 0, bagQty = 0;
         const divMap = {
           Footwear: { qty: 0, val: 0 },
@@ -790,6 +889,8 @@
           const bills = cBills >= 0 ? sn(row[cBills], 0) : 0;
           const walk = cWalk >= 0 ? sn(row[cWalk], 0) : 0;
           const qty = cQty >= 0 ? sn(row[cQty], 0) : 0;
+          const lyS = cLySale >= 0 ? sn(row[cLySale], 0) : 0;
+          const lyQ = cLyQty >= 0 ? sn(row[cLyQty], 0) : 0;
           const fq = cFwQty >= 0 ? sn(row[cFwQty], 0) : 0;
           const fv = cFwVal >= 0 ? sn(row[cFwVal], 0) : 0;
           const aq = cAppQty >= 0 ? sn(row[cAppQty], 0) : 0;
@@ -800,6 +901,7 @@
           const bv = cBagVal >= 0 ? sn(row[cBagVal], 0) : 0;
 
           totalSale += sale; totalTgt += tgt; totalBills += bills; totalWalk += walk; totalQty += qty;
+          totalLySale += lyS; totalLyQty += lyQ;
           fwQty += fq; appQty += aq; sockQty += sq; bagQty += bq;
           divMap.Footwear.qty += fq; divMap.Footwear.val += fv;
           divMap.Apparel.qty += aq; divMap.Apparel.val += av;
@@ -845,9 +947,14 @@
         const divTotal = Object.values(divMap).reduce((a, b) => a + b.val, 0) || totalSale;
         const genTotal = Object.values(genMap).reduce((a, b) => a + b.val, 0) || totalSale;
         const compGrand = Object.values(compTotals).reduce((a, b) => a + b, 0) || 1;
+        const avgDay = dailyLog.length ? Math.round(totalSale / dailyLog.length) : 0;
+        const avgTgt = dailyLog.length ? Math.round(totalTgt / dailyLog.length) : 0;
+        const achPct = totalTgt ? Math.round((totalSale / totalTgt) * 1000) / 10 : 0;
+        const bal = Math.max(0, totalTgt - totalSale);
+
         const kpiObj = {
           mtdSales: totalSale, monthTarget: totalTgt, mtdTarget: totalTgt,
-          trending: totalSale, balance: Math.max(0, totalTgt - totalSale),
+          trending: totalSale, balance: bal,
           daySale: dailyLog.length ? dailyLog[dailyLog.length - 1].sales : 0,
           dayTarget: dailyLog.length ? dailyLog[dailyLog.length - 1].target : 0,
           atv: totalBills ? Math.round(totalSale / totalBills) : 0,
@@ -860,7 +967,51 @@
           afr: totalBills ? Math.round((appQty / totalBills) * 1000) / 10 : 0
         };
 
-        // Group into weeks
+        ytdMonthlyAll.push({
+          month: m.key, target: totalTgt, sales: totalSale, ach: achPct,
+          bills: totalBills, atv: kpiObj.atv, upt: kpiObj.upt
+        });
+
+        // Auto-computed Target Pacing & Projection
+        const pacing = [
+          { label: 'Month Target (₹)', value: totalTgt, note: `${dailyLog.length} trading days` },
+          { label: 'Achieved Sales (₹)', value: totalSale, note: `${achPct}% achieved` },
+          { label: 'Balance to Target (₹)', value: bal, note: bal === 0 ? 'Target Met!' : 'Shortfall' },
+          { label: 'Achievement %', value: totalTgt ? (totalSale / totalTgt) : 0, note: '' },
+          { label: 'Avg Sale / Day (₹)', value: avgDay, note: `Target avg ${fmtINR(avgTgt)}/day` },
+          { label: 'Last Year Same Days (₹)', value: totalLySale, note: totalLySale ? `${(((totalSale - totalLySale)/totalLySale)*100).toFixed(1)}% vs LY` : 'No LY entered' }
+        ];
+
+        // Auto-computed Week-on-Week & Day-vs-LW L2L rows
+        const lastDay = dailyLog.length ? dailyLog[dailyLog.length - 1] : null;
+        const prevWkDay = dailyLog.length >= 8 ? dailyLog[dailyLog.length - 8] : null;
+        const thisWk = dailyLog.slice(-7);
+        const prevWk = dailyLog.slice(-14, -7);
+        const wtdSale = thisWk.reduce((a, b) => a + b.sales, 0);
+        const lwSale = prevWk.reduce((a, b) => a + b.sales, 0);
+        const wtdQty = thisWk.reduce((a, b) => a + b.qty, 0);
+        const lwQty = prevWk.reduce((a, b) => a + b.qty, 0);
+        const pctDiff = (cur, prev) => prev ? Math.round(((cur - prev) / prev) * 1000) / 10 : 0;
+
+        const l2l = [
+          {
+            kpi: 'Sales (₹)',
+            mtd: totalSale, lm: 0, momPct: 0,
+            ly: totalLySale, l2lPct: pctDiff(totalSale, totalLySale),
+            wtd: wtdSale, lw: lwSale, wowPct: pctDiff(wtdSale, lwSale),
+            day: lastDay ? lastDay.sales : 0, dayLw: prevWkDay ? prevWkDay.sales : 0,
+            dayVsLwPct: pctDiff(lastDay ? lastDay.sales : 0, prevWkDay ? prevWkDay.sales : 0)
+          },
+          {
+            kpi: 'Qty (Units)',
+            mtd: totalQty, lm: 0, momPct: 0,
+            ly: totalLyQty, l2lPct: pctDiff(totalQty, totalLyQty),
+            wtd: wtdQty, lw: lwQty, wowPct: pctDiff(wtdQty, lwQty),
+            day: lastDay ? lastDay.qty : 0, dayLw: prevWkDay ? prevWkDay.qty : 0,
+            dayVsLwPct: pctDiff(lastDay ? lastDay.qty : 0, prevWkDay ? prevWkDay.qty : 0)
+          }
+        ];
+
         const weekly = [];
         for (let i = 0; i < dailyLog.length; i += 7) {
           const chunk = dailyLog.slice(i, i + 7);
@@ -889,21 +1040,29 @@
           daysLeft: 0,
           kpis: kpiObj,
           periods: {
-            DAY: { target: kpiObj.dayTarget, sales: kpiObj.daySale, ach: kpiObj.dayTarget ? Math.round((kpiObj.daySale/kpiObj.dayTarget)*1000)/10 : 0, bills: dailyLog.length?dailyLog[dailyLog.length-1].bills:0, qty: dailyLog.length?dailyLog[dailyLog.length-1].qty:0, walkins: 0, conv: dailyLog.length?dailyLog[dailyLog.length-1].conv:0, atv: dailyLog.length?dailyLog[dailyLog.length-1].atv:0, asp: 0, upt: dailyLog.length?dailyLog[dailyLog.length-1].upt:0, fwQty: 0, fupt: 0, sfr: 0, afr: 0 },
-            WTD: { target: weekly.length?weekly[weekly.length-1].target:0, sales: weekly.length?weekly[weekly.length-1].achieved:0, ach: weekly.length?weekly[weekly.length-1].ach:0, bills: 0, qty: 0, walkins: 0, conv: 0, atv: 0, asp: 0, upt: 0, fwQty: 0, fupt: 0, sfr: 0, afr: 0 },
-            MTD: { target: totalTgt, sales: totalSale, ach: totalTgt?Math.round((totalSale/totalTgt)*1000)/10:0, bills: totalBills, qty: totalQty, walkins: totalWalk, conv: kpiObj.conv, atv: kpiObj.atv, asp: kpiObj.asp, upt: kpiObj.upt, fwQty, fupt: kpiObj.fupt, sfr: kpiObj.sfr, afr: kpiObj.afr }
+            DAY: { target: kpiObj.dayTarget, sales: kpiObj.daySale, ach: kpiObj.dayTarget ? Math.round((kpiObj.daySale/kpiObj.dayTarget)*1000)/10 : 0, bills: lastDay?lastDay.bills:0, qty: lastDay?lastDay.qty:0, walkins: 0, conv: lastDay?lastDay.conv:0, atv: lastDay?lastDay.atv:0, asp: 0, upt: lastDay?lastDay.upt:0, fwQty: 0, fupt: 0, sfr: 0, afr: 0 },
+            WTD: { target: weekly.length?weekly[weekly.length-1].target:0, sales: wtdSale, ach: weekly.length?weekly[weekly.length-1].ach:0, bills: 0, qty: wtdQty, walkins: 0, conv: 0, atv: 0, asp: 0, upt: 0, fwQty: 0, fupt: 0, sfr: 0, afr: 0 },
+            MTD: { target: totalTgt, sales: totalSale, ach: achPct, bills: totalBills, qty: totalQty, walkins: totalWalk, conv: kpiObj.conv, atv: kpiObj.atv, asp: kpiObj.asp, upt: kpiObj.upt, fwQty, fupt: kpiObj.fupt, sfr: kpiObj.sfr, afr: kpiObj.afr }
           },
-          l2l: [], pacing: [], weekly, dow, ytdMonthly: [], ytdSnap: [], dailyLog,
+          l2l, pacing, weekly, dow,
+          ytdMonthly: [...ytdMonthlyAll],
+          ytdSnap: [
+            { label: 'Month Sales (₹)', value: totalSale },
+            { label: 'Month Target (₹)', value: totalTgt },
+            { label: 'Achievement %', value: totalTgt ? totalSale / totalTgt : 0 },
+            { label: 'Avg Sale / Day (₹)', value: avgDay }
+          ],
+          dailyLog,
           divCards: [
             { title: 'MONTH SALE (₹)', value: totalSale, sub: `${dailyLog.length} trading days` },
             { title: 'TOTAL QTY', value: totalQty, sub: `UPT ${kpiObj.upt}` },
             { title: 'TOTAL BILLS', value: totalBills, sub: `ATV ${fmtINR(kpiObj.atv)}` },
             { title: 'FOOTWEAR SHARE', value: divTotal ? (divMap.Footwear.val / divTotal) : 0, sub: `${fwQty} qty` }
           ],
-          divWise: Object.entries(divMap).map(([name, v]) => ({ name, dayQty: 0, dayVal: 0, wtdVal: 0, qty: v.qty, val: v.val, qtyPct: totalQty?Math.round((v.qty/totalQty)*1000)/10:0, share: divTotal?Math.round((v.val/divTotal)*1000)/10:0, sohQty: 0, asp: v.qty?Math.round(v.val/v.qty):0 })),
-          genderWise: Object.entries(genMap).map(([name, v]) => ({ name, dayQty: 0, dayVal: 0, wtdVal: 0, qty: v.qty, val: v.val, qtyPct: totalQty?Math.round((v.qty/totalQty)*1000)/10:0, share: genTotal?Math.round((v.val/genTotal)*1000)/10:0, sohQty: 0, asp: v.qty?Math.round(v.val/v.qty):0 })),
+          divWise: Object.entries(divMap).map(([name, v]) => ({ name, dayQty: 0, dayVal: 0, wtdVal: 0, wtdQty: 0, qty: v.qty, val: v.val, qtyPct: totalQty?Math.round((v.qty/totalQty)*1000)/10:0, share: divTotal?Math.round((v.val/divTotal)*1000)/10:0, sohQty: 0, asp: v.qty?Math.round(v.val/v.qty):0 })),
+          genderWise: Object.entries(genMap).map(([name, v]) => ({ name, dayQty: 0, dayVal: 0, wtdVal: 0, wtdQty: 0, qty: v.qty, val: v.val, qtyPct: totalQty?Math.round((v.qty/totalQty)*1000)/10:0, share: genTotal?Math.round((v.val/genTotal)*1000)/10:0, sohQty: 0, asp: v.qty?Math.round(v.val/v.qty):0 })),
           contribDiv: [], contribGender: [],
-          gxd: Object.values(gxdMap).map(r => ({ label: r.label, div: r.div, dayQty: 0, dayVal: 0, wtdVal: 0, qty: r.qty, val: r.val, share: genTotal?Math.round((r.val/genTotal)*1000)/10:0 })),
+          gxd: Object.values(gxdMap).map(r => ({ label: r.label, div: r.div, dayQty: 0, dayVal: 0, wtdVal: 0, wtdQty: 0, qty: r.qty, val: r.val, share: genTotal?Math.round((r.val/genTotal)*1000)/10:0 })),
           cat1Sales: [], deptSales: [],
           stock: { total60dSale: null, totalCloseSoh: null, totalCloseVal: null, stockoutFast: null, fast: { count: null, saleQty: null, netSale: null, saleShare: null, closeSoh: null, closeVal: null, sohShare: null }, slow: { count: null, saleQty: null, netSale: null, saleShare: null, closeSoh: null, closeVal: null, sohShare: null }, fastArticles: [], slowArticles: [] },
           staff: [], staffRecon: [], teamDaywise: {},
@@ -913,32 +1072,49 @@
       return result;
     }
 
+    const MONTH_FILE_MAP = {
+      'Dec 2026': './dec-2026.xlsx',
+      'Nov 2026': './nov-2026.xlsx',
+      'Oct 2026': './oct-2026.xlsx'
+    };
+
     function updateMonthSelectorUI() {
       const sel = document.getElementById('monthSelector');
       if (!sel) return;
-      if (AVAILABLE_MONTHS.length <= 1) {
-        sel.classList.add('hidden');
-        return;
-      }
-      sel.innerHTML = AVAILABLE_MONTHS.map(m => `<option value="${m}" ${m===SELECTED_MONTH?'selected':''}>${m}</option>`).join('');
+      const list = AVAILABLE_MONTHS.length ? AVAILABLE_MONTHS : ['Jan 2027', 'Dec 2026'];
+      if (!list.includes('Dec 2026')) list.push('Dec 2026');
+      AVAILABLE_MONTHS = list;
+      sel.innerHTML = list.map(m => `<option value="${m}" ${m===SELECTED_MONTH?'selected':''}>${m}</option>`).join('');
       sel.classList.remove('hidden');
     }
 
-    function selectMonth(monthKey) {
-      if (!monthKey || !BASE_DATA) return;
+    async function selectMonth(monthKey) {
+      if (!monthKey) return;
       SELECTED_MONTH = monthKey;
       const latestKey = AVAILABLE_MONTHS[0];
-      if (monthKey === latestKey) {
+      SELECTED_DATE = '';
+
+      if (monthKey === latestKey && BASE_DATA) {
         DATA = BASE_DATA;
+        updateSyncBanner();
+        updateMonthSelectorUI();
+        updateDateSelectorUI();
+        render();
         showToast(`Viewing live month: ${monthKey}`);
-      } else if (BASE_DATA.monthsMap && BASE_DATA.monthsMap[monthKey]) {
-        const mData = BASE_DATA.monthsMap[monthKey];
-        // Preserve stock & team photos from base if desired
-        DATA = Object.assign({}, mData, { monthsMap: BASE_DATA.monthsMap });
-        showToast(`Viewing full report: ${monthKey}`);
+        return;
+      }
+
+      // Instantly show complete auto-calculated report from Data Entry inside latest.xlsx (zero extra uploads needed!)
+      if (BASE_DATA && BASE_DATA.monthsMap && BASE_DATA.monthsMap[monthKey]) {
+        DATA = Object.assign({}, BASE_DATA.monthsMap[monthKey], {
+          monthsMap: BASE_DATA.monthsMap,
+          stock: BASE_DATA.stock || emptyData().stock
+        });
+        showToast(`Showing ${monthKey} (auto-calculated from Data Entry)`);
+      } else {
+        showToast(`No ${monthKey} rows found in Data Entry`);
       }
       updateSyncBanner();
-      SELECTED_DATE = '';
       updateMonthSelectorUI();
       updateDateSelectorUI();
       render();
@@ -1102,7 +1278,7 @@
       };
     }
 
-    function parseWorkbook(wb, fileName = 'Uploaded Workbook') {
+    function parseWorkbook(wb, fileName = 'Uploaded Workbook', skipBaseUpdate = false) {
       const next = emptyData();
       const updated = [];
       const getSheet = (target) => {
@@ -1111,10 +1287,17 @@
         return key ? wb.Sheets[key] : null;
       };
 
-      // Parse ALL months automatically from Data Entry sheet for one-tap Month Selector
+      // Parse ALL months automatically from Data Entry + individual staff from S Day wise
       let monthsMap = {};
       try {
         monthsMap = parseAllMonthsFromDataEntry(wb) || {};
+        const staffByMonth = parseStaffByMonthFromSDayWise(wb) || {};
+        Object.keys(staffByMonth).forEach(mKey => {
+          if (monthsMap[mKey]) {
+            monthsMap[mKey].staff = staffByMonth[mKey].staff;
+            monthsMap[mKey].teamDaywise = staffByMonth[mKey].teamDaywise;
+          }
+        });
         const mKeys = Object.keys(monthsMap);
         if (mKeys.length) updated.push(`Months (${mKeys.join(', ')})`);
       } catch (e) {}
@@ -1354,10 +1537,13 @@
       if (updated.length) {
         next.hasData = true;
         next.monthsMap = monthsMap;
-        BASE_DATA = next;
-        AVAILABLE_MONTHS = Object.keys(monthsMap);
-        if (!SELECTED_MONTH || !AVAILABLE_MONTHS.includes(SELECTED_MONTH)) {
-          SELECTED_MONTH = AVAILABLE_MONTHS[0] || '';
+        if (!skipBaseUpdate) {
+          BASE_DATA = next;
+          AVAILABLE_MONTHS = Object.keys(monthsMap);
+          if (!AVAILABLE_MONTHS.includes('Dec 2026')) AVAILABLE_MONTHS.push('Dec 2026');
+          if (!SELECTED_MONTH || !AVAILABLE_MONTHS.includes(SELECTED_MONTH)) {
+            SELECTED_MONTH = AVAILABLE_MONTHS[0] || '';
+          }
         }
         DATA = next;
         updateMonthSelectorUI();
@@ -1946,7 +2132,17 @@
       const reqDay = hasVal(k.balance) && DATA.daysLeft ? fmtINR(k.balance / Math.max(1, DATA.daysLeft)) + '/day × ' + DATA.daysLeft + 'd' : 'Target balance';
       const dayPct = hasVal(k.daySale) && k.dayTarget ? ((k.daySale / Math.max(1, k.dayTarget)) * 100).toFixed(1) + '%' : '—';
 
+      const latestLog = DATA.dailyLog && DATA.dailyLog.length ? DATA.dailyLog[DATA.dailyLog.length - 1] : null;
+      const reportDayLabel = DATA.reportDate || (latestLog ? `${latestLog.date} (${latestLog.day})` : 'No report date');
+
       return `
+        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 text-xs">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="w-2 h-2 rounded-full ${DATA.hasData ? 'bg-emerald-500' : 'bg-slate-400'} shrink-0"></span>
+            <span class="font-semibold text-indigo-900 dark:text-indigo-200 truncate">Report Day: ${reportDayLabel}</span>
+          </div>
+          <span class="text-[11px] font-medium text-indigo-600 dark:text-indigo-300 shrink-0 ml-2">${DATA.dayOfMonth ? 'Day ' + DATA.dayOfMonth : ''}${hasVal(DATA.daysLeft) && DATA.daysLeft > 0 ? ' · ' + DATA.daysLeft + 'd left' : ''}</span>
+        </div>
         <div class="grid grid-cols-2 gap-2">
           ${card('MTD Sales', fmtINR(k.mtdSales), DATA.hasData ? `Target ${fmtL(k.monthTarget)} · ${mtdPct}` : 'Target —', 'text-indigo-600 dark:text-indigo-400')}
           ${card('Trending Month-End', fmtINR(k.trending), DATA.hasData ? `${trendPct} of target` : 'Projection —')}
