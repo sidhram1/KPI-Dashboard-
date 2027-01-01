@@ -13,8 +13,6 @@
   <meta name="apple-mobile-web-app-title" content="Lakeshore KPI" />
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- Shareable Daily Card Modal -->
-
   <!-- Manage Team Photos Modal -->
   <div id="teamPhotosModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl max-h-[80vh] overflow-y-auto">
@@ -29,7 +27,6 @@
       </div>
     </div>
   </div>
-
 
   <!-- What-If Target Calculator Modal -->
   <div id="whatIfModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
@@ -83,6 +80,22 @@
     </div>
   </div>
 
+  <!-- Last Month Browser Modal -->
+  <div id="lastMonthModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-2xl w-full p-4 space-y-3 shadow-2xl max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b dark:border-slate-700 pb-2">
+        <div>
+          <h2 class="font-bold text-sm">Last Month Performance</h2>
+          <p id="lmSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400">Loading previous month data…</p>
+        </div>
+        <button onclick="closeLastMonthModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+      <div id="lastMonthBody" class="space-y-3 text-xs"></div>
+      <div class="flex justify-end pt-2 border-t dark:border-slate-700">
+        <button onclick="closeLastMonthModal()" class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white">Done</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Team Member WhatsApp Share Modal -->
   <div id="staffWaModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
@@ -157,14 +170,13 @@
     <header class="sticky top-0 z-30 safe-top pb-3 px-4 bg-indigo-700 dark:bg-indigo-950 text-white flex items-center justify-between shadow-sm">
       <div class="min-w-0 pr-2">
         <h1 class="font-bold text-sm leading-tight truncate">Lakeshore Mall Hyderabad</h1>
-        <p id="hdrDate" class="text-xs text-indigo-200 truncate">No sheet loaded · v28</p>
+        <p id="hdrDate" class="text-xs text-indigo-200 truncate">No sheet loaded · v29</p>
       </div>
       <div class="relative shrink-0">
         <button id="menuToggleBtn" onclick="toggleAppMenu(event)" class="p-2 rounded-lg bg-white/15 hover:bg-white/25 active:bg-white/30 text-white" aria-label="Open menu" aria-expanded="false">
           <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
         </button>
         <div id="appMenu" class="hidden absolute right-0 mt-2 w-64 rounded-xl bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden z-50 text-sm font-medium max-h-[80vh] overflow-y-auto">
-          <!-- Compact live sync status moved here from the top banner -->
           <div class="px-3.5 py-2.5 bg-indigo-50/80 dark:bg-indigo-950/60 border-b border-slate-200 dark:border-slate-700">
             <div id="syncStatusText" class="text-xs text-indigo-800 dark:text-indigo-200 truncate">No Excel file loaded</div>
           </div>
@@ -179,6 +191,10 @@
               <button onclick="closeAppMenu(); autoLoadFromRepo(true)" class="w-full flex items-center gap-2.5 px-4 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 text-left text-[13px]">
                 <svg class="w-4 h-4 text-indigo-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                 <span>Refresh Live Data</span>
+              </button>
+              <button onclick="closeAppMenu(); openLastMonthModal()" class="w-full flex items-center gap-2.5 px-4 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 text-left text-[13px]">
+                <svg class="w-4 h-4 text-violet-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span>Last Month (Dec 2026)</span>
               </button>
               <label class="flex items-center gap-2.5 px-4 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer text-[13px]">
                 <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
@@ -311,7 +327,6 @@
   </div>
 
   <script>
-    // Empty template — NO hardcoded numbers anywhere!
     function emptyData() {
       return {
         hasData: false,
@@ -351,16 +366,17 @@
     let DATA = emptyData();
     let STAFF_PHOTOS = {};
     let LAST_AUDIT = { source: '', time: '', sheets: [], diag: null };
+    let LAST_MONTH_DATA = null;
 
     try {
-      const savedData = localStorage.getItem('lakeshore_uploaded_data_v28');
+      const savedData = localStorage.getItem('lakeshore_uploaded_data_v29') || localStorage.getItem('lakeshore_uploaded_data_v28');
       if (savedData) {
         const parsed = JSON.parse(savedData);
         if (parsed && parsed.hasData) DATA = parsed;
       }
       const savedPhotos = localStorage.getItem('lakeshore_staff_photos');
       if (savedPhotos) STAFF_PHOTOS = JSON.parse(savedPhotos);
-      const savedAudit = localStorage.getItem('lakeshore_audit_v28');
+      const savedAudit = localStorage.getItem('lakeshore_audit_v29') || localStorage.getItem('lakeshore_audit_v28');
       if (savedAudit) LAST_AUDIT = JSON.parse(savedAudit);
     } catch (e) { console.warn('Could not restore saved state', e); }
 
@@ -374,7 +390,6 @@
     let searchDept = '';
     let charts = [];
 
-    // Safe formatters — return '—' when no Excel is loaded
     const hasVal = (v) => v !== null && v !== undefined && v !== '' && !Number.isNaN(v);
     const fmtINR = (n) => hasVal(n) ? '₹' + Math.round(n).toLocaleString('en-IN') : '—';
     const fmtL = (n) => hasVal(n) ? '₹' + (n / 100000).toFixed(2) + 'L' : '—';
@@ -395,13 +410,13 @@
       return Number(val).toLocaleString('en-IN');
     }
 
-    function avatarHTML(name, size = 'w-12 h-12', _unused = false) {
+    function avatarHTML(name, size = 'w-14 h-14') {
       if (!name) return `<div class="${size} rounded-full bg-slate-200 dark:bg-slate-700 shrink-0"></div>`;
       const photo = STAFF_PHOTOS[name];
       const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
       return photo
         ? `<img src="${photo}" alt="${name}" class="${size} rounded-full object-cover border-2 border-indigo-200 dark:border-indigo-700 shadow-sm shrink-0" />`
-        : `<div class="${size} rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-200 font-bold text-xs flex items-center justify-center border-2 border-indigo-200 dark:border-indigo-700 shadow-sm shrink-0">${initials}</div>`;
+        : `<div class="${size} rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-200 font-bold text-sm flex items-center justify-center border-2 border-indigo-200 dark:border-indigo-700 shadow-sm shrink-0">${initials}</div>`;
     }
 
     function uploadStaffPhoto(e, name) {
@@ -412,13 +427,13 @@
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement('canvas');
-          const max = 128;
+          const max = 200;
           let w = img.width, h = img.height;
           if (w > h) { if (w > max) { h *= max / w; w = max; } }
           else { if (h > max) { w *= max / h; h = max; } }
           canvas.width = w; canvas.height = h;
           canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          STAFF_PHOTOS[name] = canvas.toDataURL('image/jpeg', 0.8);
+          STAFF_PHOTOS[name] = canvas.toDataURL('image/jpeg', 0.82);
           try {
             localStorage.setItem('lakeshore_staff_photos', JSON.stringify(STAFF_PHOTOS));
             showToast(`Photo saved for ${name}`);
@@ -435,9 +450,7 @@
 
     function removeStaffPhoto(name) {
       delete STAFF_PHOTOS[name];
-      try {
-        localStorage.setItem('lakeshore_staff_photos', JSON.stringify(STAFF_PHOTOS));
-      } catch (e) {}
+      try { localStorage.setItem('lakeshore_staff_photos', JSON.stringify(STAFF_PHOTOS)); } catch (e) {}
       showToast(`Photo removed for ${name}`);
       render();
     }
@@ -546,15 +559,10 @@
       DATA = emptyData();
       LAST_AUDIT = { source: '', time: '', sheets: [] };
       selectedStaff = '';
-      localStorage.removeItem('lakeshore_uploaded_data_v28');
-      localStorage.removeItem('lakeshore_audit_v28');
+      localStorage.removeItem('lakeshore_uploaded_data_v29');
+      localStorage.removeItem('lakeshore_audit_v29');
       closeAuditModal();
-      if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
-    updateSyncBanner();
+      updateSyncBanner();
       render();
       showToast('Excel data removed — layout ready for fresh upload');
     }
@@ -577,9 +585,7 @@
           <div class="font-bold mb-0.5">Day Sale Reconciliation Check</div>
           <div>Staff Sum: <b>${DATA.staff.length ? fmtINR(staffSum) : '—'}</b> vs Store Day Sale: <b>${fmtINR(DATA.kpis.daySale)}</b></div>
           <div>Variance: <b>${hasVal(diffDay) ? (diffDay >= 0 ? '+' : '') + fmtINR(diffDay) : '—'}</b></div>
-        </div>
-        
-      `;
+        </div>`;
       document.getElementById('auditModal').classList.remove('hidden');
     }
     function closeAuditModal() { document.getElementById('auditModal').classList.add('hidden'); }
@@ -587,17 +593,14 @@
     function updateSyncBanner() {
       const hdrEl = document.getElementById('hdrDate');
       const statusEl = document.getElementById('syncStatusText');
-      const clearBtn = document.getElementById('btnClearMob');
       if (DATA.hasData && LAST_AUDIT.source) {
-        if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v28`;
+        if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v29`;
         const todayStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
         const isStale = LAST_AUDIT.date && LAST_AUDIT.date !== todayStr;
         if (statusEl) statusEl.innerHTML = `${isStale ? '<span class="px-1.5 py-0.5 mr-1 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 font-bold text-[9px]">CACHED</span>' : ''}<b>${LAST_AUDIT.source}</b> · ${LAST_AUDIT.time}`;
-        if (clearBtn) clearBtn.classList.remove('hidden');
       } else {
-        if (hdrEl) hdrEl.textContent = `No sheet loaded · v28`;
+        if (hdrEl) hdrEl.textContent = `No sheet loaded · v29`;
         if (statusEl) statusEl.innerHTML = `Empty mode · Tap <b>⋮ Menu</b> to upload Excel`;
-        if (clearBtn) clearBtn.classList.add('hidden');
       }
     }
 
@@ -666,7 +669,6 @@
       return { date: `${dd}-${months[d.getUTCMonth()]}`, day: days[d.getUTCDay()], full: `${dd} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()} (${days[d.getUTCDay()]})` };
     }
 
-    // Safely read a cell's cached value directly from SheetJS cell map if sheet_to_json returns blank/0
     function sheetToMatrix(ws) {
       if (!ws) return [];
       const ref = ws['!ref'];
@@ -679,7 +681,6 @@
           const addr = XLSX.utils.encode_cell({ r, c });
           const cell = ws[addr];
           if (!cell) { row.push(null); continue; }
-          // Prefer cached numeric/string value (.v), fall back to formatted text (.w)
           if (cell.v !== undefined && cell.v !== null && cell.v !== '') row.push(cell.v);
           else if (cell.w !== undefined && cell.w !== null && cell.w !== '') row.push(cell.w);
           else row.push(null);
@@ -689,7 +690,7 @@
       return rows;
     }
 
-    function parseWorkbook(wb, fileName = 'Uploaded Workbook') {
+    function parseWorkbook(wb, fileName = 'Uploaded Workbook', silent = false) {
       const next = emptyData();
       const updated = [];
       const getSheet = (target) => {
@@ -698,7 +699,6 @@
         return key ? wb.Sheets[key] : null;
       };
 
-      // 1. Dashboard Sheet (ALL sections)
       const dash = getSheet('Dashboard');
       if (dash) {
         const rows = sheetToMatrix(dash);
@@ -820,7 +820,6 @@
         updated.push(`Dashboard (${next.staff.length} staff, ${next.dailyLog.length} days, MTD ₹${Math.round(next.kpis.mtdSales || 0).toLocaleString('en-IN')})`);
       }
 
-      // 2. Division & Gender Sheet
       const divg = getSheet('Division & Gender');
       if (divg) {
         const rows = sheetToMatrix(divg);
@@ -859,7 +858,6 @@
         updated.push(`Division & Gender (${next.cat1Sales.length} CAT1, ${next.deptSales.length} Depts)`);
       }
 
-      // 3. S Day wise (Team Day-Wise)
       const sday = getSheet('S Day wise');
       if (sday) {
         const rows = sheetToMatrix(sday);
@@ -878,7 +876,6 @@
         updated.push(`Team Day-Wise (${tCount} staff)`);
       }
 
-      // 4. CLOSING MSG (Competitor Day-Wise All 7 Brands)
       const cm = getSheet('CLOSING MSG');
       if (cm) {
         const rows = sheetToMatrix(cm);
@@ -894,7 +891,6 @@
         updated.push(`Compete Day-Wise (${next.compDaywise.length} days)`);
       }
 
-      // 5. FAST SLOW INPUT (Stock Movement)
       const fs = getSheet('FAST SLOW INPUT');
       if (fs) {
         const rows = sheetToMatrix(fs);
@@ -930,24 +926,20 @@
         }
       }
 
+      if (silent) {
+        next.hasData = updated.length > 0;
+        return next;
+      }
+
       if (updated.length) {
         next.hasData = true;
         DATA = next;
         selectedStaff = DATA.staff[0]?.name || Object.keys(DATA.teamDaywise)[0] || '';
         const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-        const _dSheet = getSheet('Dashboard');
-        const _dRows = _dSheet ? sheetToMatrix(_dSheet) : [];
-        const _diag = {
-          sheetNames: wb.SheetNames.slice(0, 12),
-          dashRef: _dSheet ? (_dSheet['!ref'] || 'NO !ref') : 'MISSING',
-          row1: _dRows[1] ? { C2: _dRows[1][2], K2: _dRows[1][10], N2: _dRows[1][13] } : 'EMPTY',
-          row4: _dRows[4] ? { B5: _dRows[4][1], E5: _dRows[4][4], H5: _dRows[4][7], K5: _dRows[4][10] } : 'EMPTY',
-          b5Raw: _dSheet && _dSheet['B5'] ? { t: _dSheet['B5'].t, v: _dSheet['B5'].v, w: _dSheet['B5'].w, f: _dSheet['B5'].f ? String(_dSheet['B5'].f).slice(0,40) : null } : 'NO B5'
-        };
         LAST_AUDIT = { source: fileName, time: nowStr, date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }), sheets: updated.map(u => `${u} ✓`), diag: null };
         try {
-          localStorage.setItem('lakeshore_uploaded_data_v28', JSON.stringify(DATA));
-          localStorage.setItem('lakeshore_audit_v28', JSON.stringify(LAST_AUDIT));
+          localStorage.setItem('lakeshore_uploaded_data_v29', JSON.stringify(DATA));
+          localStorage.setItem('lakeshore_audit_v29', JSON.stringify(LAST_AUDIT));
         } catch (e) {}
         if (!next.kpis.mtdSales || next.kpis.mtdSales === 0) {
           showToast('Warning: Formula cache is 0 — open & Save in Excel desktop first');
@@ -959,8 +951,8 @@
       }
       updateSyncBanner();
       render();
+      return next;
     }
-
 
     function buildStaffWhatsAppText(name) {
       if (!DATA.hasData) return 'No Excel data loaded yet. Upload your .xlsx workbook first.';
@@ -1013,7 +1005,7 @@
         return [
           `*${i+1}. ${s.name}* (${s.ach}% Ach)`,
           `Day ${fmtINR(s.daySale)} | MTD ${fmtL(s.mtdSale)} | Bal ${fmtL(s.balance)}`,
-          `Need ${fmtINR(dailyNeed)}/day | Bills ${fmtNum(s.bills)} | ATV ${fmtINR(s.atv)} | UPT ${fmtNum(s.upt,2)} | SFR ${fmtPct(s.sfr,1)} | AFR ${fmtPct(s.afr,1)}`
+          `Need ${fmtINR(dailyNeed)}/day | Bills ${fmtNum(s.bills)} | Qty ${fmtNum(s.qty)} | ATV ${fmtINR(s.atv)} | UPT ${fmtNum(s.upt,2)} | SFR ${fmtPct(s.sfr,1)} | AFR ${fmtPct(s.afr,1)}`
         ].join('\n');
       }).join('\n\n');
       const fullText = header + '\n\n' + blocks;
@@ -1021,15 +1013,12 @@
         navigator.clipboard.writeText(fullText)
           .then(() => showToast(`Copied KPI brief for all ${DATA.staff.length} staff!`))
           .catch(() => fallbackCopy(fullText));
-      } else {
-        fallbackCopy(fullText);
-      }
+      } else { fallbackCopy(fullText); }
     }
 
     function sendStaffWhatsAppDirect(name) {
       if (!DATA.hasData) { showToast('Upload an Excel sheet first'); return; }
-      const text = buildStaffWhatsAppText(name);
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+      window.open(`https://wa.me/?text=${encodeURIComponent(buildStaffWhatsAppText(name))}`, '_blank');
     }
 
     function shareStaffWhatsApp(name) {
@@ -1039,9 +1028,7 @@
         navigator.clipboard.writeText(text)
           .then(() => showToast(`${name}'s KPI message copied for WhatsApp!`))
           .catch(() => fallbackCopy(text));
-      } else {
-        fallbackCopy(text);
-      }
+      } else { fallbackCopy(text); }
     }
 
     function openStaffWhatsAppModal() {
@@ -1053,10 +1040,10 @@
         body.innerHTML = names.map(name => {
           const s = DATA.staff.find(x => x.name === name);
           return `<div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700">
-            ${avatarHTML(name, 'w-10 h-10')}
+            ${avatarHTML(name, 'w-12 h-12')}
             <div class="flex-1 min-w-0">
               <div class="text-xs font-bold truncate">${name}</div>
-              <div class="text-[11px] text-slate-500">MTD ${fmtL(s.mtdSale)} · ${s.ach}% Ach</div>
+              <div class="text-[11px] text-slate-500">MTD ${fmtL(s.mtdSale)} · Qty ${fmtNum(s.qty)} · ${s.ach}% Ach</div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button onclick="shareStaffWhatsApp('${name.replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">Copy</button>
@@ -1084,11 +1071,9 @@
     }
     function fallbackCopy(text) { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); showToast(DATA.hasData ? 'WhatsApp summary copied!' : 'Upload an Excel sheet first'); }
 
-
-    // Monthly Archive & What-If Calculator state
     let ARCHIVE = [];
     try {
-      const savedArch = localStorage.getItem('lakeshore_archive_v28');
+      const savedArch = localStorage.getItem('lakeshore_archive_v29') || localStorage.getItem('lakeshore_archive_v28');
       if (savedArch) ARCHIVE = JSON.parse(savedArch);
     } catch (e) {}
 
@@ -1108,14 +1093,14 @@
         conv: DATA.kpis.conv
       };
       ARCHIVE = [snap, ...ARCHIVE.filter(x => x.label !== label)].slice(0, 12);
-      try { localStorage.setItem('lakeshore_archive_v28', JSON.stringify(ARCHIVE)); } catch (e) {}
+      try { localStorage.setItem('lakeshore_archive_v29', JSON.stringify(ARCHIVE)); } catch (e) {}
       showToast(`Archived snapshot: ${label}`);
       render();
     }
 
     function deleteArchiveItem(idx) {
       ARCHIVE.splice(idx, 1);
-      try { localStorage.setItem('lakeshore_archive_v28', JSON.stringify(ARCHIVE)); } catch (e) {}
+      try { localStorage.setItem('lakeshore_archive_v29', JSON.stringify(ARCHIVE)); } catch (e) {}
       render();
     }
 
@@ -1143,7 +1128,7 @@
         body.innerHTML = names.map(name => {
           const hasPhoto = !!STAFF_PHOTOS[name];
           return `<div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700">
-            ${avatarHTML(name, 'w-12 h-12')}
+            ${avatarHTML(name, 'w-14 h-14')}
             <div class="flex-1 min-w-0">
               <div class="text-xs font-bold truncate">${name}</div>
               <div class="text-[10px] text-slate-400">${hasPhoto ? 'Photo saved' : 'Using initials'}</div>
@@ -1161,13 +1146,9 @@
     }
     function closeTeamPhotosModal() { document.getElementById('teamPhotosModal').classList.add('hidden'); }
 
-    function openDailyCardModal() { openShareCardForTab('dashboard'); }
-
     function openShareCardForTab(tab) {
       currentShareTab = tab || currentTab || 'dashboard';
       const k = DATA.kpis;
-      const pDay = DATA.periods.DAY || {};
-      const pWtd = DATA.periods.WTD || {};
       const sRow = DATA.l2l[0] || {};
       const prev = document.getElementById('dailyCardPreview');
       const hdr = `
@@ -1194,16 +1175,8 @@
         const dayPct = k.dayTarget ? ((k.daySale / k.dayTarget) * 100).toFixed(1) + '%' : '—';
         bodyHtml = `
           <div class="grid grid-cols-2 gap-2">
-            <div class="bg-white/10 rounded-lg p-2.5">
-              <div class="text-[9px] uppercase text-indigo-200">Day Sale</div>
-              <div class="text-lg font-extrabold text-emerald-300">${fmtINR(k.daySale)}</div>
-              <div class="text-[9px] text-indigo-100">Tgt ${fmtINR(k.dayTarget)} · ${dayPct}</div>
-            </div>
-            <div class="bg-white/10 rounded-lg p-2.5">
-              <div class="text-[9px] uppercase text-indigo-200">MTD Sales</div>
-              <div class="text-lg font-extrabold">${fmtL(k.mtdSales)}</div>
-              <div class="text-[9px] text-indigo-100">Tgt ${fmtL(k.monthTarget)} · ${mtdPct}</div>
-            </div>
+            <div class="bg-white/10 rounded-lg p-2.5"><div class="text-[9px] uppercase text-indigo-200">Day Sale</div><div class="text-lg font-extrabold text-emerald-300">${fmtINR(k.daySale)}</div><div class="text-[9px] text-indigo-100">Tgt ${fmtINR(k.dayTarget)} · ${dayPct}</div></div>
+            <div class="bg-white/10 rounded-lg p-2.5"><div class="text-[9px] uppercase text-indigo-200">MTD Sales</div><div class="text-lg font-extrabold">${fmtL(k.mtdSales)}</div><div class="text-[9px] text-indigo-100">Tgt ${fmtL(k.monthTarget)} · ${mtdPct}</div></div>
           </div>
           <div class="grid grid-cols-2 gap-2 text-[10px]">
             <div class="bg-white/5 rounded-lg p-2"><span class="text-indigo-200 block text-[8px] uppercase">Trending Month-End</span><b>${fmtL(k.trending)}</b></div>
@@ -1247,10 +1220,10 @@
         const list = [...DATA.staff].sort((a, b) => (b.mtdSale || 0) - (a.mtdSale || 0));
         bodyHtml = `<div class="space-y-1.5">${list.length ? list.map((s, i) => `
           <div class="flex items-center gap-2 bg-white/10 rounded-lg px-2 py-1.5">
-            ${avatarHTML(s.name, 'w-8 h-8')}
+            ${avatarHTML(s.name, 'w-10 h-10')}
             <div class="flex-1 min-w-0">
               <div class="text-[11px] font-bold truncate">#${i+1} ${s.name}</div>
-              <div class="text-[9px] text-indigo-200">Day ${fmtINR(s.daySale)} · UPT ${s.upt}</div>
+              <div class="text-[9px] text-indigo-200">Day ${fmtINR(s.daySale)} · Qty ${fmtNum(s.qty)} · UPT ${s.upt}</div>
             </div>
             <div class="text-right shrink-0">
               <div class="text-xs font-bold">${fmtL(s.mtdSale)}</div>
@@ -1265,7 +1238,6 @@
             <span>${fmtINR(c.day)} <span class="text-indigo-200 text-[9px]">· MTD ${fmtL(c.mtd)} (${c.share}%)</span></span>
           </div>`).join('') : '<div class="text-[10px] text-indigo-200">No competitor data loaded</div>'}</div>`;
       }
-
       prev.innerHTML = hdr + bodyHtml;
       document.getElementById('dailyCardModal').classList.remove('hidden');
     }
@@ -1273,10 +1245,7 @@
 
     function downloadDailyCardPNG() {
       const node = document.getElementById('dailyCardPreview');
-      if (typeof html2canvas === 'undefined') {
-        showToast('Image tool still loading — try again in a second');
-        return;
-      }
+      if (typeof html2canvas === 'undefined') { showToast('Image tool still loading — try again in a second'); return; }
       html2canvas(node, { scale: 2, backgroundColor: null }).then(canvas => {
         const a = document.createElement('a');
         a.download = `Lakeshore_${currentShareTab}_${(DATA.reportDate || 'Card').replace(/[^a-zA-Z0-9]/g,'_')}.png`;
@@ -1285,7 +1254,6 @@
         showToast('Daily Card image saved!');
       }).catch(() => showToast('Could not export image'));
     }
-
 
     function copyMorningHuddle() {
       if (!DATA.hasData) { showToast('Upload an Excel sheet first'); return; }
@@ -1411,7 +1379,7 @@
     function closeBackupModal() { document.getElementById('backupModal').classList.add('hidden'); }
 
     function exportBackupJSON() {
-      const payload = { version: 'v20', exportedAt: new Date().toISOString(), staffPhotos: STAFF_PHOTOS, archive: ARCHIVE };
+      const payload = { version: 'v29', exportedAt: new Date().toISOString(), staffPhotos: STAFF_PHOTOS, archive: ARCHIVE };
       const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -1428,7 +1396,7 @@
         try {
           const obj = JSON.parse(ev.target.result);
           if (obj.staffPhotos) { STAFF_PHOTOS = obj.staffPhotos; localStorage.setItem('lakeshore_staff_photos', JSON.stringify(STAFF_PHOTOS)); }
-          if (obj.archive) { ARCHIVE = obj.archive; localStorage.setItem('lakeshore_archive_v28', JSON.stringify(ARCHIVE)); }
+          if (obj.archive) { ARCHIVE = obj.archive; localStorage.setItem('lakeshore_archive_v29', JSON.stringify(ARCHIVE)); }
           showToast('Backup restored!');
           openBackupModal();
           render();
@@ -1555,8 +1523,7 @@
         <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
           <h3 class="text-sm font-bold mb-2">12 · Daily Log (Calculated KPIs)</h3>
           <div class="overflow-x-auto max-h-80 overflow-y-auto"><table class="w-full text-xs text-left whitespace-nowrap"><thead class="text-slate-500 border-b dark:border-slate-700 sticky top-0 bg-white dark:bg-slate-800"><tr><th class="py-2 pr-2.5">Date</th><th class="pr-2">Target</th><th class="pr-2">Sales</th><th class="pr-2">Ach%</th><th class="pr-2">Bills</th><th class="pr-2">Qty</th><th class="pr-2">Conv%</th><th class="pr-2">ATV</th><th>UPT</th></tr></thead><tbody>${DATA.dailyLog.length ? DATA.dailyLog.map(d => `<tr class="border-b dark:border-slate-700/50"><td class="py-2 pr-2.5 font-medium">${d.date} <span class="text-slate-400">(${d.day})</span></td><td class="pr-2">${fmtINR(d.target)}</td><td class="pr-2 font-bold">${fmtINR(d.sales)}</td><td class="pr-2 ${d.ach>=100?'text-emerald-600 font-bold':''}">${d.ach}%</td><td class="pr-2">${d.bills}</td><td class="pr-2">${d.qty}</td><td class="pr-2">${d.conv}%</td><td class="pr-2">${fmtINR(d.atv)}</td><td>${d.upt}</td></tr>`).join('') : emptyRow(9)}</tbody></table></div>
-        </div>
-      `;
+        </div>`;
     }
 
     function renderDivMix() {
@@ -1599,8 +1566,7 @@
             <input type="text" value="${searchDept}" oninput="searchDept=this.value;render()" placeholder="Search dept..." class="w-32 px-2 py-1 text-[10px] rounded border border-slate-300 dark:border-slate-600 bg-transparent" />
           </div>
           <div class="overflow-x-auto max-h-80 overflow-y-auto"><table class="w-full text-xs text-left whitespace-nowrap"><thead class="text-slate-500 border-b dark:border-slate-700 sticky top-0 bg-white dark:bg-slate-800"><tr><th class="py-2 pr-2.5">Department</th><th class="pr-2">MTD Qty</th><th class="pr-2">MTD ₹</th><th class="pr-2">Share %</th><th class="pr-2">ASP ₹</th><th>SOH</th></tr></thead><tbody>${deptFiltered.length ? deptFiltered.map(d => `<tr class="border-b dark:border-slate-700/50 ${d.name.includes('TOTAL')?'font-bold bg-indigo-50 dark:bg-indigo-950/30':''}"><td class="py-2 pr-2.5 font-medium">${d.name}</td><td class="pr-2">${d.qty}</td><td class="pr-2">${fmtINR(d.val)}</td><td class="pr-2">${d.share}%</td><td class="pr-2">${fmtINR(d.asp)}</td><td>${d.sohQty}</td></tr>`).join('') : emptyRow(6, DATA.deptSales.length ? 'No match' : 'Upload Excel (.xlsx) to load data')}</tbody></table></div>
-        </div>
-      `;
+        </div>`;
     }
 
     function renderStock() {
@@ -1628,41 +1594,110 @@
             <input type="text" value="${searchStock}" oninput="searchStock=this.value;render()" placeholder="Search article..." class="w-36 px-2 py-1 text-[10px] rounded border border-slate-300 dark:border-slate-600 bg-transparent" />
           </div>
           <div class="overflow-x-auto"><table class="w-full text-xs text-left whitespace-nowrap"><thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-2 pr-2.5">Article</th><th class="pr-2">Dept</th><th class="pr-2">60D Qty</th><th class="pr-2">60D ₹</th><th class="pr-2">Contrib%</th><th class="pr-2">SOH</th><th class="pr-2">Cover</th><th>Status</th></tr></thead><tbody>${list.length ? list.map(a => `<tr class="border-b dark:border-slate-700/50"><td class="py-2 pr-2.5 font-bold">${a.article}</td><td class="pr-2 text-slate-500">${a.dept}</td><td class="pr-2">${a.saleQty}</td><td class="pr-2">${fmtINR(a.netSale)}</td><td class="pr-2 font-semibold">${a.contrib}%</td><td class="pr-2 font-bold">${a.closeSoh}</td><td class="pr-2">${a.coverDays>=999?'—':a.coverDays+'d'}</td><td><span class="px-2 py-0.5 rounded text-[10px] font-bold ${a.status==='STOCKOUT'?'bg-rose-100 text-rose-700':'bg-emerald-100 text-emerald-700'}">${a.status}</span></td></tr>`).join('') : emptyRow(8, baseList.length ? 'No match' : 'Upload Excel (.xlsx) to load articles')}</tbody></table></div>
-        </div>
-      `;
+        </div>`;
     }
 
     function renderStaff() {
       const subBtns = `<div class="flex gap-1 bg-slate-200 dark:bg-slate-800 p-1 rounded-lg">
         <button onclick="staffSubTab='daywise';render()" class="flex-1 py-1.5 text-[11px] font-semibold rounded-md ${staffSubTab==='daywise'?'bg-white dark:bg-slate-700 shadow':''}">Day-Wise Staff Sales</button>
-        <button onclick="staffSubTab='summary';render()" class="flex-1 py-1.5 text-[11px] font-semibold rounded-md ${staffSubTab==='summary'?'bg-white dark:bg-slate-700 shadow':''}">Summary & Photos</button>
+        <button onclick="staffSubTab='summary';render()" class="flex-1 py-1.5 text-[11px] font-semibold rounded-md ${staffSubTab==='summary'?'bg-white dark:bg-slate-700 shadow':''}">Summary</button>
       </div>`;
+
       if (staffSubTab === 'daywise') {
         const names = DATA.staff.length ? DATA.staff.map(s => s.name) : Object.keys(DATA.teamDaywise);
         const cur = selectedStaff || names[0] || '';
         const rows = DATA.teamDaywise[cur] || [];
+        const staffObj = DATA.staff.find(x => x.name === cur) || {};
+
+        const latestDay = rows.length ? rows[rows.length - 1] : null;
+        const dayAchPct = latestDay ? latestDay.ach : (staffObj.daySale && staffObj.monthTarget ? Math.round((staffObj.daySale / (staffObj.monthTarget / 30)) * 1000) / 10 : null);
+        const last7 = rows.slice(-7);
+        const wkTarget = last7.reduce((a, b) => a + (b.target || 0), 0);
+        const wkSale = last7.reduce((a, b) => a + (b.sale || 0), 0);
+        const wkAchPct = wkTarget > 0 ? Math.round((wkSale / wkTarget) * 1000) / 10 : null;
+        const wkQty = last7.reduce((a, b) => a + (b.qty || 0), 0);
+
         return subBtns + `
-          <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
-            <div class="flex items-center justify-between mb-2 gap-2">
-              <div class="flex items-center gap-2">${avatarHTML(cur, 'w-12 h-12')}<h3 class="text-sm font-bold">${cur || 'Select Staff'}</h3></div>
-              <select onchange="selectedStaff=this.value;render()" class="text-xs rounded border border-slate-300 dark:border-slate-600 bg-transparent px-2 py-1 font-semibold">${names.length ? names.map(n => `<option value="${n}" ${n===cur?'selected':''}>${n}</option>`).join('') : `<option>No data</option>`}</select>
+          <div class="bg-white dark:bg-slate-800 rounded-xl p-3.5 border border-slate-200 dark:border-slate-700 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-3">${avatarHTML(cur, 'w-16 h-16')}
+                <div>
+                  <h3 class="text-base font-bold leading-tight">${cur || 'Select Staff'}</h3>
+                  <div class="text-[11px] text-slate-500">MTD ${fmtL(staffObj.mtdSale)} · ${hasVal(staffObj.ach) ? staffObj.ach + '%' : '—'} Ach</div>
+                </div>
+              </div>
+              <select onchange="selectedStaff=this.value;render()" class="text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent px-2.5 py-1.5 font-semibold">${names.length ? names.map(n => `<option value="${n}" ${n===cur?'selected':''}>${n}</option>`).join('') : `<option>No data</option>`}</select>
             </div>
-            ${rows.length ? `<canvas id="staffDayChart" height="145"></canvas>` : `<div class="h-24 flex items-center justify-center rounded-lg border border-dashed border-slate-300 dark:border-slate-700 text-[10px] text-slate-400">Daily chart populates after upload</div>`}
-            <div class="overflow-x-auto mt-2"><table class="w-full text-xs text-left whitespace-nowrap"><thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-2 pr-2.5">Date</th><th class="pr-2">Target</th><th class="pr-2">Sale</th><th class="pr-2">Ach%</th><th class="pr-2">Bills</th><th class="pr-2">Qty</th><th class="pr-2">FW</th><th class="pr-2">App</th><th>Acc</th></tr></thead><tbody>${rows.length ? rows.map(r => `<tr class="border-b dark:border-slate-700/50"><td class="py-2 pr-2.5 font-medium">${r.date} (${r.day})</td><td class="pr-2">${fmtINR(r.target)}</td><td class="pr-2 font-bold">${fmtINR(r.sale)}</td><td class="pr-2 ${r.ach>=100?'text-emerald-600 font-bold':'text-slate-500'}">${r.ach}%</td><td class="pr-2">${r.bills}</td><td class="pr-2">${r.qty}</td><td class="pr-2">${r.fw}</td><td class="pr-2">${r.app}</td><td>${r.acc}</td></tr>`).join('') : emptyRow(9)}</tbody></table></div>
-          </div>`;
-      }
-      return subBtns + `
-        <div class="space-y-2">
-          ${DATA.staff.length ? DATA.staff.map((s, i) => `<div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
-            <div class="flex items-center gap-2.5">
-              ${avatarHTML(s.name, 'w-14 h-14')}
-              <div class="flex-1">
-                <div class="flex justify-between items-center gap-2"><div class="font-bold text-xs truncate">#${i+1} ${s.name}</div><div class="flex items-center gap-2 shrink-0"><button onclick="shareStaffWhatsApp('${s.name.replace(/'/g, "\'")}')" class="px-2 py-0.5 text-[10px] font-semibold rounded bg-emerald-600 text-white hover:bg-emerald-700">WA</button><span class="text-xs font-bold ${s.ach>=100?'text-emerald-600':s.ach>=70?'text-amber-500':'text-rose-500'}">${s.ach}% Ach</span></div></div>
-                <div class="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full mt-1 overflow-hidden"><div class="bg-indigo-600 h-full" style="width:${Math.min(100,s.ach)}%"></div></div>
-                <div class="grid grid-cols-3 gap-1.5 text-xs mt-1.5 text-slate-600 dark:text-slate-300"><div>MTD: <b>${fmtL(s.mtdSale)}</b></div><div>Day: <b>${fmtINR(s.daySale)}</b></div><div>Bal: <b>${fmtL(s.balance)}</b></div><div>ATV: <b>${fmtINR(s.atv)}</b></div><div>UPT: <b>${s.upt}</b></div><div>SFR: <b>${s.sfr}%</b></div></div>
+
+            <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center">
+              <div class="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
+                <div class="text-[10px] text-slate-400">Day Ach%</div>
+                <div class="text-xs font-bold ${hasVal(dayAchPct) && dayAchPct >= 100 ? 'text-emerald-600' : 'text-indigo-600 dark:text-indigo-300'}">${fmtPct(dayAchPct, 1)}</div>
+              </div>
+              <div class="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
+                <div class="text-[10px] text-slate-400">Weekly Ach%</div>
+                <div class="text-xs font-bold ${hasVal(wkAchPct) && wkAchPct >= 100 ? 'text-emerald-600' : 'text-amber-600 dark:text-amber-400'}">${fmtPct(wkAchPct, 1)}</div>
+              </div>
+              <div class="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
+                <div class="text-[10px] text-slate-400">Weekly Sale</div>
+                <div class="text-xs font-bold">${wkSale ? fmtL(wkSale) : '—'}</div>
+              </div>
+              <div class="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
+                <div class="text-[10px] text-slate-400">Weekly Qty</div>
+                <div class="text-xs font-bold">${wkQty ? fmtNum(wkQty) : '—'}</div>
+              </div>
+              <div class="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
+                <div class="text-[10px] text-slate-400">ATV</div>
+                <div class="text-xs font-bold">${fmtINR(staffObj.atv)}</div>
+              </div>
+              <div class="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
+                <div class="text-[10px] text-slate-400">UPT</div>
+                <div class="text-xs font-bold">${fmtNum(staffObj.upt, 2)}</div>
               </div>
             </div>
-          </div>`).join('') : `<div class="bg-white dark:bg-slate-800 rounded-xl p-6 text-center text-xs text-slate-400 border border-dashed border-slate-300 dark:border-slate-700">Upload your Excel workbook to see team cards & upload photos.</div>`}
+
+            ${rows.length ? `<canvas id="staffDayChart" height="145"></canvas>` : `<div class="h-24 flex items-center justify-center rounded-lg border border-dashed border-slate-300 dark:border-slate-700 text-[10px] text-slate-400">Daily chart populates after upload</div>`}
+            <div class="overflow-x-auto mt-2">
+              <table class="w-full text-xs text-left whitespace-nowrap">
+                <thead class="text-slate-500 border-b dark:border-slate-700">
+                  <tr><th class="py-2 pr-2.5">Date</th><th class="pr-2">Target</th><th class="pr-2">Sale</th><th class="pr-2">Day Ach%</th><th class="pr-2">Bills</th><th class="pr-2">Qty</th><th class="pr-2">FW</th><th class="pr-2">App</th><th>Acc</th></tr>
+                </thead>
+                <tbody>${rows.length ? rows.map(r => `<tr class="border-b dark:border-slate-700/50"><td class="py-2 pr-2.5 font-medium">${r.date} (${r.day})</td><td class="pr-2">${fmtINR(r.target)}</td><td class="pr-2 font-bold">${fmtINR(r.sale)}</td><td class="pr-2 ${r.ach>=100?'text-emerald-600 font-bold':'text-slate-500'}">${r.ach}%</td><td class="pr-2">${r.bills}</td><td class="pr-2 font-semibold">${r.qty}</td><td class="pr-2">${r.fw}</td><td class="pr-2">${r.app}</td><td>${r.acc}</td></tr>`).join('') : emptyRow(9)}</tbody>
+              </table>
+            </div>
+          </div>`;
+      }
+
+      return subBtns + `
+        <div class="space-y-3">
+          ${DATA.staff.length ? DATA.staff.map((s, i) => `<div class="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm">
+            <div class="flex items-start gap-3.5">
+              ${avatarHTML(s.name, 'w-20 h-20')}
+              <div class="flex-1 min-w-0">
+                <div class="flex justify-between items-center gap-2">
+                  <div class="font-bold text-sm truncate">#${i+1} ${s.name}</div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="shareStaffWhatsApp('${s.name.replace(/'/g, "\\'")}')" class="px-2.5 py-1 text-[10px] font-semibold rounded-md bg-emerald-600 text-white hover:bg-emerald-700">WA</button>
+                    <span class="text-xs font-bold ${s.ach>=100?'text-emerald-600':s.ach>=70?'text-amber-500':'text-rose-500'}">${s.ach}% Ach</span>
+                  </div>
+                </div>
+                <div class="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full mt-1.5 overflow-hidden">
+                  <div class="bg-indigo-600 h-full" style="width:${Math.min(100, s.ach)}%"></div>
+                </div>
+                <div class="grid grid-cols-3 gap-x-2 gap-y-1.5 text-xs mt-2.5 text-slate-600 dark:text-slate-300">
+                  <div>MTD: <b>${fmtL(s.mtdSale)}</b></div>
+                  <div>Day: <b>${fmtINR(s.daySale)}</b></div>
+                  <div>Bal: <b>${fmtL(s.balance)}</b></div>
+                  <div>Qty: <b class="text-indigo-600 dark:text-indigo-300">${fmtNum(s.qty)}</b></div>
+                  <div>Bills: <b>${fmtNum(s.bills)}</b></div>
+                  <div>Share: <b>${fmtPct(s.share, 1)}</b></div>
+                  <div>ATV: <b>${fmtINR(s.atv)}</b></div>
+                  <div>UPT: <b>${fmtNum(s.upt, 2)}</b></div>
+                  <div>SFR: <b>${fmtPct(s.sfr, 1)}</b></div>
+                </div>
+              </div>
+            </div>
+          </div>`).join('') : `<div class="bg-white dark:bg-slate-800 rounded-xl p-6 text-center text-xs text-slate-400 border border-dashed border-slate-300 dark:border-slate-700">Upload your Excel workbook to see team cards.</div>`}
         </div>`;
     }
 
@@ -1683,8 +1718,7 @@
           </div>
           ${DATA.compDaywise.length ? `<canvas id="compDayChart" height="165"></canvas>` : `<div class="h-24 flex items-center justify-center rounded-lg border border-dashed border-slate-300 dark:border-slate-700 text-[10px] text-slate-400">Daily line chart populates after upload</div>`}
           <div class="overflow-x-auto mt-3"><table class="w-full text-xs text-left whitespace-nowrap"><thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-1.5 pr-2 sticky left-0 bg-white dark:bg-slate-800">Date</th><th class="pr-2"><div class="flex items-center gap-1">${brandLogo('Skechers')}SKX</div></th><th class="pr-2"><div class="flex items-center gap-1">${brandLogo('Nike')}NKE</div></th><th class="pr-2"><div class="flex items-center gap-1">${brandLogo('Asics')}ASC</div></th><th class="pr-2"><div class="flex items-center gap-1">${brandLogo('Puma')}PMA</div></th><th class="pr-2"><div class="flex items-center gap-1">${brandLogo('New Balance')}NB</div></th><th class="pr-2"><div class="flex items-center gap-1">${brandLogo('Adidas')}ADI</div></th><th><div class="flex items-center gap-1">${brandLogo('Reebok')}RBK</div></th></tr></thead><tbody>${DATA.compDaywise.length ? DATA.compDaywise.map(r => `<tr class="border-b dark:border-slate-700/50"><td class="py-2 pr-2.5 font-medium sticky left-0 bg-white dark:bg-slate-800">${r.date} <span class="text-slate-400">(${r.day})</span></td><td class="pr-2 font-bold text-indigo-700 dark:text-indigo-300">${fmtINR(r.Skechers)}</td><td class="pr-2">${fmtINR(r.Nike)}</td><td class="pr-2">${fmtINR(r.Asics)}</td><td class="pr-2">${fmtINR(r.Puma)}</td><td class="pr-2">${fmtINR(r.NewBalance)}</td><td class="pr-2">${fmtINR(r.Adidas)}</td><td>${fmtINR(r.Reebok)}</td></tr>`).join('') : emptyRow(8)}</tbody></table></div>
-        </div>
-      `;
+        </div>`;
     }
 
     function mountCharts() {
@@ -1727,6 +1761,84 @@
 
       const cd = document.getElementById('compDayChart');
       if (cd && DATA.compDaywise.length) charts.push(new Chart(cd, { type: 'line', data: { labels: DATA.compDaywise.map(x=>x.date), datasets: [{ label: 'Skechers', data: DATA.compDaywise.map(x=>x.Skechers), borderColor: '#1d4ed8', tension: 0.25, borderWidth: 2.2, pointRadius: 1.5 }, { label: 'Nike', data: DATA.compDaywise.map(x=>x.Nike), borderColor: '#0f172a', tension: 0.25, borderWidth: 1.8, pointRadius: 1.5 }, { label: 'Asics', data: DATA.compDaywise.map(x=>x.Asics), borderColor: '#0055a4', tension: 0.25, borderWidth: 1.5, pointRadius: 1.2 }, { label: 'Puma', data: DATA.compDaywise.map(x=>x.Puma), borderColor: '#dc2626', tension: 0.25, borderWidth: 1.5, pointRadius: 1.2 }, { label: 'NB', data: DATA.compDaywise.map(x=>x.NewBalance), borderColor: '#cf0a2c', tension: 0.25, borderWidth: 1.5, pointRadius: 1.2, borderDash: [4,2] }, { label: 'Adidas', data: DATA.compDaywise.map(x=>x.Adidas), borderColor: '#059669', tension: 0.25, borderWidth: 1.5, pointRadius: 1.2 }, { label: 'Reebok', data: DATA.compDaywise.map(x=>x.Reebok), borderColor: '#d97706', tension: 0.25, borderWidth: 1.5, pointRadius: 1.2 }] }, options: { ...baseOpt, plugins: { legend: { display: false } } } }));
+    }
+
+    async function openLastMonthModal() {
+      const modal = document.getElementById('lastMonthModal');
+      const body = document.getElementById('lastMonthBody');
+      const sub = document.getElementById('lmSubtitle');
+      modal.classList.remove('hidden');
+
+      if (!LAST_MONTH_DATA) {
+        body.innerHTML = `<div class="py-6 text-center text-slate-400">Checking GitHub for <b>last-month.xlsx</b>…</div>`;
+        try {
+          const res = await fetch('./last-month.xlsx?t=' + Date.now(), { cache: 'no-store' });
+          if (res.ok) {
+            const buf = await res.arrayBuffer();
+            const wb = XLSX.read(buf, { type: 'array', cellDates: false });
+            LAST_MONTH_DATA = parseWorkbook(wb, 'last-month.xlsx', true);
+          }
+        } catch (e) {}
+      }
+
+      const d = LAST_MONTH_DATA;
+      if (!d || !d.hasData) {
+        sub.textContent = 'No last-month.xlsx found on GitHub yet';
+        body.innerHTML = `
+          <div class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 space-y-2">
+            <div class="font-bold text-amber-800 dark:text-amber-200">Upload December Workbook Once</div>
+            <p class="text-[11px] text-slate-600 dark:text-slate-300">To browse full Last Month Sales, KPIs, Gender Mix, Division Contribution & Team Performance here, upload <b>LAKESHORE_KPI_DEC_2026.xlsx</b> to your GitHub repo (<code>sidhram1/KPI-Dashboard-</code>) and rename it to <b>last-month.xlsx</b>.</p>
+          </div>`;
+        return;
+      }
+
+      const k = d.kpis || {};
+      const mtdPct = k.monthTarget ? ((k.mtdSales / k.monthTarget) * 100).toFixed(1) + '%' : '—';
+      sub.textContent = `${d.reportDate || 'Previous Month'} · Sales ${fmtL(k.mtdSales)} (${mtdPct} of ${fmtL(k.monthTarget)})`;
+
+      const divHtml = (d.divWise || []).map(x => `<tr class="border-b dark:border-slate-700/50 ${x.name.includes('TOTAL')?'font-bold bg-indigo-50 dark:bg-indigo-950/30':''}"><td class="py-1.5 pr-2 font-bold">${x.name}</td><td class="pr-2">${fmtNum(x.qty)}</td><td class="pr-2">${fmtINR(x.val)}</td><td>${fmtPct(x.share,1)}</td></tr>`).join('');
+      const genHtml = (d.genderWise || []).map(x => `<tr class="border-b dark:border-slate-700/50 ${x.name.includes('TOTAL')?'font-bold bg-indigo-50 dark:bg-indigo-950/30':''}"><td class="py-1.5 pr-2 font-bold">${x.name}</td><td class="pr-2">${fmtNum(x.qty)}</td><td class="pr-2">${fmtINR(x.val)}</td><td>${fmtPct(x.share,1)}</td></tr>`).join('');
+      const staffHtml = (d.staff || []).map((s, i) => `
+        <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700">
+          ${avatarHTML(s.name, 'w-14 h-14')}
+          <div class="flex-1 min-w-0">
+            <div class="flex justify-between items-center"><span class="font-bold truncate">#${i+1} ${s.name}</span><span class="font-bold text-indigo-600 dark:text-indigo-300">${s.ach}%</span></div>
+            <div class="grid grid-cols-3 gap-1 text-[11px] text-slate-500 mt-1">
+              <span>MTD: <b>${fmtL(s.mtdSale)}</b></span>
+              <span>Qty: <b>${fmtNum(s.qty)}</b></span>
+              <span>Share: <b>${fmtPct(s.share,1)}</b></span>
+              <span>ATV: <b>${fmtINR(s.atv)}</b></span>
+              <span>UPT: <b>${fmtNum(s.upt,2)}</b></span>
+              <span>SFR: <b>${fmtPct(s.sfr,1)}</b></span>
+            </div>
+          </div>
+        </div>`).join('');
+
+      body.innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          ${card('Total Sales', fmtL(k.mtdSales), `Tgt ${fmtL(k.monthTarget)} · ${mtdPct}`, 'text-indigo-600 dark:text-indigo-300')}
+          ${card('Bills / Qty', `${fmtNum(k.bills)} / ${fmtNum(k.qty)}`, `Walk-ins ${fmtNum(k.walkins)}`)}
+          ${card('ATV / ASP', fmtINR(k.atv), `ASP ${fmtINR(k.asp)}`)}
+          ${card('Conv / UPT', fmtPct(k.conv, 2), `UPT ${fmtNum(k.upt, 2)}`)}
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-2.5">
+            <div class="font-bold mb-1.5">Division Contribution</div>
+            <table class="w-full text-[11px] text-left"><thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-1">Div</th><th>Qty</th><th>Sales</th><th>Share%</th></tr></thead><tbody>${divHtml || emptyRow(4)}</tbody></table>
+          </div>
+          <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-2.5">
+            <div class="font-bold mb-1.5">Gender-Wise Mix</div>
+            <table class="w-full text-[11px] text-left"><thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-1">Gender</th><th>Qty</th><th>Sales</th><th>Share%</th></tr></thead><tbody>${genHtml || emptyRow(4)}</tbody></table>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="font-bold">Team Performance (Last Month)</div>
+          ${staffHtml || `<div class="text-slate-400">No staff summary found</div>`}
+        </div>`;
+    }
+
+    function closeLastMonthModal() {
+      document.getElementById('lastMonthModal').classList.add('hidden');
     }
 
     async function autoLoadFromRepo(manual = false) {
