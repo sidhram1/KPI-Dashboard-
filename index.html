@@ -167,8 +167,8 @@
     <header class="sticky top-0 z-30 safe-top pb-3 px-4 bg-indigo-700 dark:bg-indigo-950 text-white flex items-center justify-between shadow-sm">
       <div class="min-w-0 pr-2 flex items-center gap-2.5 flex-1">
         <div class="min-w-0">
-          <h1 class="font-bold text-sm leading-tight truncate">Lakeshore Mall Hyderabad</h1>
-          <p id="hdrDate" class="text-xs text-indigo-200 truncate flex items-center gap-1.5"><span id="hdrLiveDot" class="inline-block w-2 h-2 rounded-full bg-slate-400 shrink-0"></span><span id="hdrDateText" class="truncate">No sheet loaded · v37</span></p>
+          <h1 class="font-bold text-sm leading-tight truncate"><span class="md:hidden">Lakeshore KPI</span><span class="hidden md:inline">Lakeshore Mall Hyderabad</span></h1>
+          <p id="hdrDate" class="text-xs text-indigo-200 truncate flex items-center gap-1.5"><span id="hdrLiveDot" class="inline-block w-2 h-2 rounded-full bg-slate-400 shrink-0"></span><span id="hdrDateText" class="truncate">No sheet loaded · v39</span></p>
         </div>
         <div class="ml-auto mr-1 flex items-center gap-1.5 shrink-0">
           <select id="monthSelector" onchange="selectMonth(this.value)" class="hidden px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold border border-white/25 outline-none cursor-pointer shrink-0">
@@ -335,9 +335,9 @@
         daysLeft: null,
         kpis: { mtdSales: null, monthTarget: null, mtdTarget: null, trending: null, balance: null, daySale: null, dayTarget: null, atv: null, upt: null, conv: null, asp: null, bills: null, qty: null, walkins: null, fwQty: null, fupt: null, sfr: null, afr: null },
         periods: {
-          DAY: { target: null, sales: null, ach: null, bills: null, qty: null, walkins: null, conv: null, atv: null, asp: null, upt: null, fwQty: null, fupt: null, sfr: null, afr: null },
-          WTD: { target: null, sales: null, ach: null, bills: null, qty: null, walkins: null, conv: null, atv: null, asp: null, upt: null, fwQty: null, fupt: null, sfr: null, afr: null },
-          MTD: { target: null, sales: null, ach: null, bills: null, qty: null, walkins: null, conv: null, atv: null, asp: null, upt: null, fwQty: null, fupt: null, sfr: null, afr: null }
+          DAY: { target: null, sales: null, ach: null, bills: null, qty: null, walkins: null, conv: null, atv: null, asp: null, upt: null, fwQty: null, fwVal: null, appQty: null, appVal: null, accQty: null, accVal: null, fupt: null, sfr: null, afr: null },
+          WTD: { target: null, sales: null, ach: null, bills: null, qty: null, walkins: null, conv: null, atv: null, asp: null, upt: null, fwQty: null, fwVal: null, appQty: null, appVal: null, accQty: null, accVal: null, fupt: null, sfr: null, afr: null },
+          MTD: { target: null, sales: null, ach: null, bills: null, qty: null, walkins: null, conv: null, atv: null, asp: null, upt: null, fwQty: null, fwVal: null, appQty: null, appVal: null, accQty: null, accVal: null, fupt: null, sfr: null, afr: null }
         },
         l2l: [],
         pacing: [],
@@ -369,14 +369,14 @@
     let LAST_AUDIT = { source: '', time: '', sheets: [], diag: null };
 
     try {
-      const savedData = localStorage.getItem('lakeshore_uploaded_data_v29');
+      const savedData = localStorage.getItem('lakeshore_uploaded_data_v39');
       if (savedData) {
         const parsed = JSON.parse(savedData);
         if (parsed && parsed.hasData) DATA = parsed;
       }
       const savedPhotos = localStorage.getItem('lakeshore_staff_photos');
       if (savedPhotos) STAFF_PHOTOS = JSON.parse(savedPhotos);
-      const savedAudit = localStorage.getItem('lakeshore_audit_v29');
+      const savedAudit = localStorage.getItem('lakeshore_audit_v39');
       if (savedAudit) LAST_AUDIT = JSON.parse(savedAudit);
     } catch (e) { console.warn('Could not restore saved state', e); }
 
@@ -384,7 +384,9 @@
     let currentPeriod = 'MTD';
     let staffSubTab = 'daywise';
     let stockSubTab = 'fast';
+    let stockFilter = 'ALL';
     let selectedStaff = '';
+    let STAFF_SORT = 'mtdSale';
     let searchStock = '';
     let searchCat1 = '';
     let searchDept = '';
@@ -563,8 +565,8 @@
       DATA = emptyData();
       LAST_AUDIT = { source: '', time: '', sheets: [] };
       selectedStaff = '';
-      localStorage.removeItem('lakeshore_uploaded_data_v29');
-      localStorage.removeItem('lakeshore_audit_v29');
+      localStorage.removeItem('lakeshore_uploaded_data_v39');
+      localStorage.removeItem('lakeshore_audit_v39');
       closeAuditModal();
       updateSyncBanner();
       render();
@@ -603,16 +605,16 @@
       const txtEl = document.getElementById('hdrDateText');
       if (DATA.hasData && LAST_AUDIT.source) {
         if (dotEl) dotEl.className = 'inline-block w-2 h-2 rounded-full bg-emerald-400 shrink-0';
-        if (txtEl) txtEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v37`;
-        else if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v37`;
+        if (txtEl) txtEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v39`;
+        else if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v39`;
         const todayStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
         const isStale = LAST_AUDIT.date && LAST_AUDIT.date !== todayStr;
         if (statusEl) statusEl.innerHTML = `${isStale ? '<span class="px-1.5 py-0.5 mr-1 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 font-bold text-[9px]">CACHED</span>' : ''}<b>${LAST_AUDIT.source}</b> · ${LAST_AUDIT.time}`;
         if (clearBtn) clearBtn.classList.remove('hidden');
       } else {
         if (dotEl) dotEl.className = 'inline-block w-2 h-2 rounded-full bg-slate-400 shrink-0';
-        if (txtEl) txtEl.textContent = `No sheet loaded · v37`;
-        else if (hdrEl) hdrEl.textContent = `No sheet loaded · v37`;
+        if (txtEl) txtEl.textContent = `No sheet loaded · v39`;
+        else if (hdrEl) hdrEl.textContent = `No sheet loaded · v39`;
         if (statusEl) statusEl.innerHTML = `Empty mode · Tap <b>⋮ Menu</b> to upload Excel`;
         if (clearBtn) clearBtn.classList.add('hidden');
       }
@@ -1053,16 +1055,50 @@
           mtdPsf: 0, ytd: mtd, ams: mtd, spsft: 0, amsVsUs: compTotals.Skechers ? Math.round((mtd / compTotals.Skechers) * 1000) / 10 : 0
         }));
 
+        // Compute exact DAY and WTD (Mon-Sun) division quantities & values from Data Entry rows
+        const _lastEntry = m.rows.length ? m.rows[m.rows.length - 1] : null;
+        const _lastDt = _lastEntry ? _lastEntry.dt : null;
+        // True calendar Monday-to-Sunday start for WTD
+        let _wtdStartMs = 0;
+        if (_lastDt) {
+          const _dow = _lastDt.getUTCDay(); // 0=Sun, 1=Mon...
+          const _diffToMon = _dow === 0 ? 6 : _dow - 1;
+          _wtdStartMs = Date.UTC(_lastDt.getUTCFullYear(), _lastDt.getUTCMonth(), _lastDt.getUTCDate() - _diffToMon);
+        }
+        const _wtdEntries = _lastDt ? m.rows.filter(e => e.dt.getTime() >= _wtdStartMs) : [];
+        const _sumCol = (arr, colIdx) => colIdx >= 0 ? arr.reduce((a, b) => a + sn(b.row[colIdx], 0), 0) : 0;
+
+        const _dayEntryArr = _lastEntry ? [_lastEntry] : [];
+        const _dayFwQty = _sumCol(_dayEntryArr, cFwQty), _dayFwVal = _sumCol(_dayEntryArr, cFwVal);
+        const _dayAppQty = _sumCol(_dayEntryArr, cAppQty), _dayAppVal = _sumCol(_dayEntryArr, cAppVal);
+        const _dayAccQty = _sumCol(_dayEntryArr, cSockQty) + _sumCol(_dayEntryArr, cBagQty);
+        const _dayAccVal = _sumCol(_dayEntryArr, cSockVal) + _sumCol(_dayEntryArr, cBagVal);
+
+        const _wtdFwQty = _sumCol(_wtdEntries, cFwQty), _wtdFwVal = _sumCol(_wtdEntries, cFwVal);
+        const _wtdAppQty = _sumCol(_wtdEntries, cAppQty), _wtdAppVal = _sumCol(_wtdEntries, cAppVal);
+        const _wtdAccQty = _sumCol(_wtdEntries, cSockQty) + _sumCol(_wtdEntries, cBagQty);
+        const _wtdAccVal = _sumCol(_wtdEntries, cSockVal) + _sumCol(_wtdEntries, cBagVal);
+
+        const _mtdFwVal = divMap.Footwear.val;
+        const _mtdAppVal = divMap.Apparel.val;
+        const _mtdAccQty = sockQty + bagQty;
+        const _mtdAccVal = divMap.Socks.val + divMap['Bags/Acc'].val;
+
+        const _dayLySale = _sumCol(_dayEntryArr, cLySale);
+        const _dayLyQty = _sumCol(_dayEntryArr, cLyQty);
+
         result[m.key] = {
           hasData: true,
           reportDate: `${m.key} (Full Month · ${dailyLog.length}d)`,
           dayOfMonth: String(dailyLog.length),
           daysLeft: 0,
           kpis: kpiObj,
+          dayLySale: _dayLySale,
+          dayLyQty: _dayLyQty,
           periods: {
-            DAY: { target: kpiObj.dayTarget, sales: kpiObj.daySale, ach: kpiObj.dayTarget ? Math.round((kpiObj.daySale/kpiObj.dayTarget)*1000)/10 : 0, bills: lastDay?lastDay.bills:0, qty: lastDay?lastDay.qty:0, walkins: 0, conv: lastDay?lastDay.conv:0, atv: lastDay?lastDay.atv:0, asp: 0, upt: lastDay?lastDay.upt:0, fwQty: 0, fupt: 0, sfr: 0, afr: 0 },
-            WTD: { target: weekly.length?weekly[weekly.length-1].target:0, sales: wtdSale, ach: weekly.length?weekly[weekly.length-1].ach:0, bills: 0, qty: wtdQty, walkins: 0, conv: 0, atv: 0, asp: 0, upt: 0, fwQty: 0, fupt: 0, sfr: 0, afr: 0 },
-            MTD: { target: totalTgt, sales: totalSale, ach: achPct, bills: totalBills, qty: totalQty, walkins: totalWalk, conv: kpiObj.conv, atv: kpiObj.atv, asp: kpiObj.asp, upt: kpiObj.upt, fwQty, fupt: kpiObj.fupt, sfr: kpiObj.sfr, afr: kpiObj.afr }
+            DAY: { target: kpiObj.dayTarget, sales: kpiObj.daySale, ach: kpiObj.dayTarget ? Math.round((kpiObj.daySale/kpiObj.dayTarget)*1000)/10 : 0, bills: lastDay?lastDay.bills:0, qty: lastDay?lastDay.qty:0, walkins: _sumCol(_dayEntryArr, cWalk), conv: lastDay?lastDay.conv:0, atv: lastDay?lastDay.atv:0, asp: lastDay && lastDay.qty ? Math.round(lastDay.sales/lastDay.qty) : 0, upt: lastDay?lastDay.upt:0, fwQty: _dayFwQty, fwVal: _dayFwVal, appQty: _dayAppQty, appVal: _dayAppVal, accQty: _dayAccQty, accVal: _dayAccVal, fupt: 0, sfr: 0, afr: 0 },
+            WTD: { target: _sumCol(_wtdEntries, cTgt), sales: _sumCol(_wtdEntries, cSale), ach: _sumCol(_wtdEntries, cTgt) ? Math.round((_sumCol(_wtdEntries, cSale)/_sumCol(_wtdEntries, cTgt))*1000)/10 : 0, bills: _sumCol(_wtdEntries, cBills), qty: _sumCol(_wtdEntries, cQty), walkins: _sumCol(_wtdEntries, cWalk), conv: _sumCol(_wtdEntries, cWalk) ? Math.round((_sumCol(_wtdEntries, cBills)/_sumCol(_wtdEntries, cWalk))*1000)/10 : 0, atv: _sumCol(_wtdEntries, cBills) ? Math.round(_sumCol(_wtdEntries, cSale)/_sumCol(_wtdEntries, cBills)) : 0, asp: _sumCol(_wtdEntries, cQty) ? Math.round(_sumCol(_wtdEntries, cSale)/_sumCol(_wtdEntries, cQty)) : 0, upt: _sumCol(_wtdEntries, cBills) ? Math.round((_sumCol(_wtdEntries, cQty)/_sumCol(_wtdEntries, cBills))*100)/100 : 0, fwQty: _wtdFwQty, fwVal: _wtdFwVal, appQty: _wtdAppQty, appVal: _wtdAppVal, accQty: _wtdAccQty, accVal: _wtdAccVal, fupt: 0, sfr: 0, afr: 0 },
+            MTD: { target: totalTgt, sales: totalSale, ach: achPct, bills: totalBills, qty: totalQty, walkins: totalWalk, conv: kpiObj.conv, atv: kpiObj.atv, asp: kpiObj.asp, upt: kpiObj.upt, fwQty, fwVal: _mtdFwVal, appQty, appVal: _mtdAppVal, accQty: _mtdAccQty, accVal: _mtdAccVal, fupt: kpiObj.fupt, sfr: kpiObj.sfr, afr: kpiObj.afr }
           },
           l2l, pacing, weekly, dow,
           ytdMonthly: [...ytdMonthlyAll],
@@ -1163,139 +1199,6 @@
         showToast(`Filtered report to ${SELECTED_DATE}`);
       }
       render();
-    }
-
-    function parseLastMonthFromDataEntry(wb) {
-      const norm = (s) => String(s || '').trim().toLowerCase();
-      const wsName = wb.SheetNames.find(n => norm(n) === 'data entry');
-      if (!wsName) return null;
-      const rows = sheetToMatrix(wb.Sheets[wsName]);
-      if (!rows.length) return null;
-
-      let hdrIdx = -1;
-      for (let r = 0; r < Math.min(10, rows.length); r++) {
-        const line = (rows[r] || []).map(c => norm(c));
-        if (line.includes('bills') && line.includes('walk-ins')) { hdrIdx = r; break; }
-      }
-      if (hdrIdx < 0) return null;
-
-      const topHdr = rows[hdrIdx - 1] || [];
-      const subHdr = rows[hdrIdx] || [];
-      const findCol = (needle, start = 0) => {
-        const t = norm(needle);
-        for (let c = start; c < subHdr.length; c++) {
-          if (norm(subHdr[c]).includes(t)) return c;
-        }
-        return -1;
-      };
-
-      const cDate = findCol('date');
-      const cTgt = findCol('day target');
-      const cBills = findCol('bills');
-      const cWalk = findCol('walk-ins');
-      const cSale = findCol('total sale');
-      const cQty = findCol('total qty');
-      const cFwQty = findCol('fw qty');
-      const cFwVal = findCol('fw value');
-      const cSockQty = findCol('socks qty');
-      const cSockVal = findCol('socks value');
-      const cBagQty = findCol('bags/acc qty');
-      const cBagVal = findCol('bags/acc value');
-      const cAppQty = findCol('app qty');
-      const cAppVal = findCol('app value');
-
-      let curTop = '';
-      const gxdCols = [];
-      for (let c = 0; c < subHdr.length; c++) {
-        if (topHdr[c] && String(topHdr[c]).trim()) curTop = String(topHdr[c]).trim();
-        const up = curTop.toUpperCase();
-        if ((up.includes('MENS') || up.includes('WOMENS') || up.includes('UNISEX') || up.includes('KIDS')) && (up.includes('·') || up.includes('-'))) {
-          if (norm(subHdr[c]) === 'qty' && subHdr[c + 1] && norm(subHdr[c + 1]).includes('value')) {
-            const sep = curTop.includes('·') ? '·' : '-';
-            const parts = curTop.split(sep).map(p => p.trim());
-            gxdCols.push({ gender: parts[0], div: parts[1] || '', qCol: c, vCol: c + 1 });
-          }
-        }
-      }
-
-      const parsed = [];
-      for (let r = hdrIdx + 1; r < rows.length; r++) {
-        const row = rows[r];
-        if (!row || row[cDate] === null || row[cDate] === undefined || row[cDate] === '') continue;
-        let v = row[cDate];
-        if (typeof v === 'object' && v.v !== undefined) v = v.v;
-        const dt = typeof v === 'number' ? new Date(Math.round((v - 25569) * 86400 * 1000)) : new Date(v);
-        if (isNaN(dt)) continue;
-        const sale = cSale >= 0 ? sn(row[cSale], 0) : 0;
-        const bills = cBills >= 0 ? sn(row[cBills], 0) : 0;
-        if (sale === 0 && bills === 0) continue;
-        parsed.push({ dt, ym: dt.getUTCFullYear() * 12 + dt.getUTCMonth(), row });
-      }
-      if (!parsed.length) return null;
-
-      const maxYm = Math.max(...parsed.map(p => p.ym));
-      const lmYm = maxYm - 1;
-      const lmRows = parsed.filter(p => p.ym === lmYm);
-      if (!lmRows.length) return null;
-
-      let totalSale = 0, totalTgt = 0, totalBills = 0, totalWalk = 0, totalQty = 0;
-      const divMap = {
-        Footwear: { qty: 0, val: 0 },
-        Apparel: { qty: 0, val: 0 },
-        Socks: { qty: 0, val: 0 },
-        'Bags/Acc': { qty: 0, val: 0 }
-      };
-      const genMap = {};
-
-      lmRows.forEach(({ row }) => {
-        totalSale += cSale >= 0 ? sn(row[cSale], 0) : 0;
-        totalTgt += cTgt >= 0 ? sn(row[cTgt], 0) : 0;
-        totalBills += cBills >= 0 ? sn(row[cBills], 0) : 0;
-        totalWalk += cWalk >= 0 ? sn(row[cWalk], 0) : 0;
-        totalQty += cQty >= 0 ? sn(row[cQty], 0) : 0;
-        if (cFwQty >= 0) divMap.Footwear.qty += sn(row[cFwQty], 0);
-        if (cFwVal >= 0) divMap.Footwear.val += sn(row[cFwVal], 0);
-        if (cAppQty >= 0) divMap.Apparel.qty += sn(row[cAppQty], 0);
-        if (cAppVal >= 0) divMap.Apparel.val += sn(row[cAppVal], 0);
-        if (cSockQty >= 0) divMap.Socks.qty += sn(row[cSockQty], 0);
-        if (cSockVal >= 0) divMap.Socks.val += sn(row[cSockVal], 0);
-        if (cBagQty >= 0) divMap['Bags/Acc'].qty += sn(row[cBagQty], 0);
-        if (cBagVal >= 0) divMap['Bags/Acc'].val += sn(row[cBagVal], 0);
-
-        gxdCols.forEach(({ gender, qCol, vCol }) => {
-          if (!genMap[gender]) genMap[gender] = { qty: 0, val: 0 };
-          genMap[gender].qty += sn(row[qCol], 0);
-          genMap[gender].val += sn(row[vCol], 0);
-        });
-      });
-
-      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-      const label = `${months[lmYm % 12]} ${Math.floor(lmYm / 12)}`;
-      const divTotal = Object.values(divMap).reduce((a, b) => a + b.val, 0) || totalSale;
-      const genTotal = Object.values(genMap).reduce((a, b) => a + b.val, 0) || totalSale;
-
-      return {
-        label,
-        days: lmRows.length,
-        kpis: {
-          sales: totalSale,
-          target: totalTgt,
-          ach: totalTgt ? Math.round((totalSale / totalTgt) * 1000) / 10 : null,
-          bills: totalBills,
-          walkins: totalWalk,
-          qty: totalQty,
-          conv: totalWalk ? Math.round((totalBills / totalWalk) * 10000) / 100 : null,
-          atv: totalBills ? Math.round(totalSale / totalBills) : null,
-          asp: totalQty ? Math.round(totalSale / totalQty) : null,
-          upt: totalBills ? Math.round((totalQty / totalBills) * 100) / 100 : null
-        },
-        divWise: Object.entries(divMap).map(([name, v]) => ({
-          name, qty: v.qty, val: v.val, share: divTotal ? Math.round((v.val / divTotal) * 1000) / 10 : 0
-        })),
-        genderWise: Object.entries(genMap).map(([name, v]) => ({
-          name, qty: v.qty, val: v.val, share: genTotal ? Math.round((v.val / genTotal) * 1000) / 10 : 0
-        }))
-      };
     }
 
     function parseWorkbook(wb, fileName = 'Uploaded Workbook', skipBaseUpdate = false) {
@@ -1441,6 +1344,24 @@
           const info = excelDateToLabel(dtV);
           next.dailyLog.push({ date: info.date, day: ss(rows[r][2]).slice(0, 3) || info.day, target: sn(rows[r][3], 0), sales: sale, ach: sn(rows[r][5] * 100, 1), bills: Math.round(sn(rows[r][7], 0)), qty: Math.round(sn(rows[r][8], 0)), conv: sn(rows[r][10] * 100, 1), atv: sn(rows[r][11], 0), upt: sn(rows[r][13], 2) });
         }
+
+        // Enrich DAY / WTD / MTD periods with exact FW, App, Acc Qty & Value from Data Entry
+        const _deLatest = monthsMap[Object.keys(monthsMap)[0]];
+        if (_deLatest && _deLatest.periods) {
+          ['DAY', 'WTD', 'MTD'].forEach(pk => {
+            if (_deLatest.periods[pk]) {
+              next.periods[pk] = Object.assign({}, next.periods[pk] || {}, {
+                fwQty: _deLatest.periods[pk].fwQty ?? next.periods[pk]?.fwQty ?? null,
+                fwVal: _deLatest.periods[pk].fwVal ?? null,
+                appQty: _deLatest.periods[pk].appQty ?? null,
+                appVal: _deLatest.periods[pk].appVal ?? null,
+                accQty: _deLatest.periods[pk].accQty ?? null,
+                accVal: _deLatest.periods[pk].accVal ?? null
+              });
+            }
+          });
+        }
+
         updated.push(`Dashboard (${next.staff.length} staff, ${next.dailyLog.length} days, MTD ₹${Math.round(next.kpis.mtdSales || 0).toLocaleString('en-IN')})`);
       }
 
@@ -1489,13 +1410,17 @@
         const rows = sheetToMatrix(sday);
         let tCount = 0;
         const _sDayCols = [];
-        for (let c = 0; c < (rows[0]?.length || 0); c++) {
-          const h0 = rows[0] && ss(rows[0][c]);
-          if (h0 && h0.length >= 2 && !h0.toLowerCase().includes('date') && !h0.toLowerCase().includes('day') && !h0.toLowerCase().includes('total')) {
-            _sDayCols.push([h0, c]);
+        for (let hr = 0; hr <= 1; hr++) {
+          const hRow = rows[hr] || [];
+          for (let c = 0; c < hRow.length; c++) {
+            const h0 = ss(hRow[c]);
+            const hl = h0.toLowerCase();
+            if (h0 && h0.length >= 2 && !hl.includes('date') && !hl.includes('day') && !hl.includes('target') && !hl.includes('sale') && !hl.includes('bill') && !hl.includes('qty') && !hl.includes('ach') && !hl.includes('total') && !hl.includes('fw') && !hl.includes('app') && !hl.includes('acc') && !hl.includes('wtd') && !hl.includes('mtd')) {
+              if (!_sDayCols.some(x => x[1] === c)) _sDayCols.push([h0, c]);
+            }
           }
         }
-        const _useCols = _sDayCols.length ? _sDayCols : [['Suresh K', 1], ['Mickel', 12], ['Adil', 23], ['Amer', 34], ['Srividhya', 45], ['Prashanth', 56]];
+        const _useCols = _sDayCols.length ? _sDayCols : [['Suresh K', 1], ['Abdul Ali', 12], ['Mickel', 12], ['Adil', 23], ['Amer', 34], ['Srividhya', 45], ['Prashanth', 56]];
         _useCols.forEach(([name, col]) => {
           const list = [];
           for (let r = 2; r <= 32; r++) {
@@ -1584,8 +1509,8 @@
         const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
         LAST_AUDIT = { source: fileName, time: nowStr, date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }), sheets: updated.map(u => `${u} ✓`), diag: null };
         try {
-          localStorage.setItem('lakeshore_uploaded_data_v29', JSON.stringify(DATA));
-          localStorage.setItem('lakeshore_audit_v29', JSON.stringify(LAST_AUDIT));
+          localStorage.setItem('lakeshore_uploaded_data_v39', JSON.stringify(DATA));
+          localStorage.setItem('lakeshore_audit_v39', JSON.stringify(LAST_AUDIT));
         } catch (e) {}
         if (!next.kpis.mtdSales || next.kpis.mtdSales === 0) {
           showToast('Warning: Formula cache is 0 — open & Save in Excel desktop first');
@@ -1597,55 +1522,6 @@
       }
       updateSyncBanner();
       render();
-    }
-
-    function openLastMonthModal() {
-      const modal = document.getElementById('lastMonthModal');
-      const body = document.getElementById('lastMonthBody');
-      const sub = document.getElementById('lmSubtitle');
-      modal.classList.remove('hidden');
-
-      const d = DATA.lastMonthAuto;
-      if (!d || !d.kpis) {
-        sub.textContent = 'No previous month found in Data Entry yet';
-        body.innerHTML = `
-          <div class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 space-y-2">
-            <div class="font-bold text-amber-800 dark:text-amber-200">Previous Month Data Not Found</div>
-            <p class="text-[11px] text-slate-600 dark:text-slate-300">Make sure your <b>Data Entry</b> sheet inside <code>latest.xlsx</code> contains rows from the previous month (e.g., Dec 2026 rows alongside Jan 2027 rows). Once synced, this page populates automatically every month with zero extra uploads.</p>
-          </div>`;
-        return;
-      }
-
-      const k = d.kpis;
-      const achStr = hasVal(k.ach) ? `${k.ach}%` : '—';
-      sub.textContent = `${d.label} · ${d.days} days logged · Sales ${fmtL(k.sales)} (${achStr} of ${fmtL(k.target)})`;
-
-      const divHtml = (d.divWise || []).map(x => `<tr class="border-b dark:border-slate-700/50"><td class="py-1.5 pr-2 font-bold">${x.name}</td><td class="pr-2">${fmtNum(x.qty)}</td><td class="pr-2">${fmtINR(x.val)}</td><td>${fmtPct(x.share,1)}</td></tr>`).join('');
-      const genHtml = (d.genderWise || []).map(x => `<tr class="border-b dark:border-slate-700/50"><td class="py-1.5 pr-2 font-bold">${x.name}</td><td class="pr-2">${fmtNum(x.qty)}</td><td class="pr-2">${fmtINR(x.val)}</td><td>${fmtPct(x.share,1)}</td></tr>`).join('');
-
-      body.innerHTML = `
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          ${card('Total Sales', fmtL(k.sales), `Tgt ${fmtL(k.target)} · ${achStr}`, 'text-indigo-600 dark:text-indigo-300')}
-          ${card('Bills / Qty', `${fmtNum(k.bills)} / ${fmtNum(k.qty)}`, `Walk-ins ${fmtNum(k.walkins)}`)}
-          ${card('ATV / ASP', fmtINR(k.atv), `ASP ${fmtINR(k.asp)}`)}
-          ${card('Conv / UPT', fmtPct(k.conv, 2), `UPT ${fmtNum(k.upt, 2)}`)}
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-2.5">
-            <div class="font-bold mb-1.5">Division Contribution</div>
-            <table class="w-full text-[11px] text-left"><thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-1">Div</th><th>Qty</th><th>Sales</th><th>Share%</th></tr></thead><tbody>${divHtml || emptyRow(4)}</tbody></table>
-          </div>
-          <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-2.5">
-            <div class="font-bold mb-1.5">Gender-Wise Mix</div>
-            <table class="w-full text-[11px] text-left"><thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-1">Gender</th><th>Qty</th><th>Sales</th><th>Share%</th></tr></thead><tbody>${genHtml || emptyRow(4)}</tbody></table>
-          </div>
-        </div>
-      `;
-    }
-
-    function closeLastMonthModal() {
-      document.getElementById('lastMonthModal').classList.add('hidden');
     }
 
     function buildStaffWhatsAppText(name) {
@@ -1772,7 +1648,7 @@
 
     let ARCHIVE = [];
     try {
-      const savedArch = localStorage.getItem('lakeshore_archive_v29');
+      const savedArch = localStorage.getItem('lakeshore_archive_v39');
       if (savedArch) ARCHIVE = JSON.parse(savedArch);
     } catch (e) {}
 
@@ -1792,14 +1668,14 @@
         conv: DATA.kpis.conv
       };
       ARCHIVE = [snap, ...ARCHIVE.filter(x => x.label !== label)].slice(0, 12);
-      try { localStorage.setItem('lakeshore_archive_v29', JSON.stringify(ARCHIVE)); } catch (e) {}
+      try { localStorage.setItem('lakeshore_archive_v39', JSON.stringify(ARCHIVE)); } catch (e) {}
       showToast(`Archived snapshot: ${label}`);
       render();
     }
 
     function deleteArchiveItem(idx) {
       ARCHIVE.splice(idx, 1);
-      try { localStorage.setItem('lakeshore_archive_v29', JSON.stringify(ARCHIVE)); } catch (e) {}
+      try { localStorage.setItem('lakeshore_archive_v39', JSON.stringify(ARCHIVE)); } catch (e) {}
       render();
     }
 
@@ -2092,7 +1968,7 @@
     function closeBackupModal() { document.getElementById('backupModal').classList.add('hidden'); }
 
     function exportBackupJSON() {
-      const payload = { version: 'v29', exportedAt: new Date().toISOString(), staffPhotos: STAFF_PHOTOS, archive: ARCHIVE };
+      const payload = { version: 'v39', exportedAt: new Date().toISOString(), staffPhotos: STAFF_PHOTOS, archive: ARCHIVE };
       const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -2109,7 +1985,7 @@
         try {
           const obj = JSON.parse(ev.target.result);
           if (obj.staffPhotos) { STAFF_PHOTOS = obj.staffPhotos; localStorage.setItem('lakeshore_staff_photos', JSON.stringify(STAFF_PHOTOS)); }
-          if (obj.archive) { ARCHIVE = obj.archive; localStorage.setItem('lakeshore_archive_v29', JSON.stringify(ARCHIVE)); }
+          if (obj.archive) { ARCHIVE = obj.archive; localStorage.setItem('lakeshore_archive_v39', JSON.stringify(ARCHIVE)); }
           showToast('Backup restored!');
           openBackupModal();
           render();
@@ -2193,14 +2069,25 @@
             <div><span class="text-slate-400 text-[11px]">Bills</span><div class="font-bold">${fmtNum(p.bills)}</div></div>
             <div><span class="text-slate-400 text-[11px]">Qty</span><div class="font-bold">${fmtNum(p.qty)}</div></div>
             <div><span class="text-slate-400 text-[11px]">Walk-ins</span><div class="font-bold">${fmtNum(p.walkins)}</div></div>
-            <div><span class="text-slate-400 text-[11px]">FW Qty</span><div class="font-bold">${fmtNum(p.fwQty)}</div></div>
+            <div><span class="text-slate-400 text-[11px]">FW Qty / Val</span><div class="font-bold">${fmtNum(p.fwQty)} <span class="text-[11px] font-normal text-slate-400">· ${fmtL(p.fwVal)}</span></div></div>
+            <div><span class="text-slate-400 text-[11px]">App Qty / Val</span><div class="font-bold">${fmtNum(p.appQty)} <span class="text-[11px] font-normal text-slate-400">· ${fmtL(p.appVal)}</span></div></div>
+            <div><span class="text-slate-400 text-[11px]">Acc Qty / Val</span><div class="font-bold">${fmtNum(p.accQty)} <span class="text-[11px] font-normal text-slate-400">· ${fmtL(p.accVal)}</span></div></div>
             <div><span class="text-slate-400 text-[11px]">SFR</span><div class="font-bold">${fmtPct(p.sfr)}</div></div>
             <div><span class="text-slate-400 text-[11px]">AFR</span><div class="font-bold">${fmtPct(p.afr)}</div></div>
+            <div><span class="text-slate-400 text-[11px]">UPT</span><div class="font-bold">${fmtNum(p.upt, 2)}</div></div>
           </div>
         </div>
 
         <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
           <h3 class="text-sm font-bold mb-2">2 · L2L · Month-on-Month · Week-on-Week</h3>
+          <div class="mb-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-300 mb-1.5">This Year Same Day vs Last Year Same Day (L2L Brief)</div>
+            <div class="grid grid-cols-3 gap-2 text-center text-xs">
+              <div><div class="text-[10px] text-slate-400">TY Same Day</div><div class="font-bold">${fmtINR(k.daySale)}</div></div>
+              <div><div class="text-[10px] text-slate-400">LY Same Day</div><div class="font-bold">${hasVal(sRow.dayLw) && sRow.dayLw ? fmtINR(sRow.dayLw) : (DATA.dayLySale ? fmtINR(DATA.dayLySale) : '—')}</div></div>
+              <div><div class="text-[10px] text-slate-400">L2L Growth</div><div class="font-bold ${hasVal(sRow.l2lPct)?(sRow.l2lPct>=0?'text-emerald-600':'text-rose-500'):'text-slate-400'}">${hasVal(sRow.l2lPct)?(sRow.l2lPct>=0?'+':'')+sRow.l2lPct+'%':'—'}</div></div>
+            </div>
+          </div>
           <div class="grid grid-cols-3 gap-2 mb-2 text-center">
             <div class="rounded-lg bg-slate-50 dark:bg-slate-700/50 p-2"><div class="text-[10px] text-slate-500">Same Day vs LW</div><div class="text-xs font-bold">${fmtINR(sRow.day)}</div><div class="text-[10px] font-bold ${hasVal(sRow.dayVsLwPct)?(sRow.dayVsLwPct>=0?'text-emerald-600':'text-rose-500'):'text-slate-400'}">${hasVal(sRow.dayVsLwPct)?(sRow.dayVsLwPct>=0?'+':'')+sRow.dayVsLwPct+'%':'—'}</div></div>
             <div class="rounded-lg bg-slate-50 dark:bg-slate-700/50 p-2"><div class="text-[10px] text-slate-500">Same Week vs LW</div><div class="text-xs font-bold">${fmtL(sRow.wtd)}</div><div class="text-[10px] font-bold ${hasVal(sRow.wowPct)?(sRow.wowPct>=0?'text-emerald-600':'text-rose-500'):'text-slate-400'}">${hasVal(sRow.wowPct)?(sRow.wowPct>=0?'+':'')+sRow.wowPct+'%':'—'}</div></div>
@@ -2290,7 +2177,11 @@
     function renderStock() {
       const st = DATA.stock;
       const baseList = stockSubTab === 'fast' ? st.fastArticles : st.slowArticles;
-      const list = baseList.filter(a => !searchStock || a.article.toLowerCase().includes(searchStock.toLowerCase()) || a.dept.toLowerCase().includes(searchStock.toLowerCase()));
+      const list = baseList.filter(a => {
+        const matchQ = !searchStock || a.article.toLowerCase().includes(searchStock.toLowerCase()) || a.dept.toLowerCase().includes(searchStock.toLowerCase());
+        const matchF = stockFilter === 'ALL' || (stockFilter === 'STOCKOUT' && a.status === 'STOCKOUT') || (stockFilter === 'LOW' && a.coverDays > 0 && a.coverDays < 15) || (stockFilter === 'OVER' && a.coverDays >= 90 && a.coverDays < 999);
+        return matchQ && matchF;
+      });
       return `
         <div class="grid grid-cols-2 gap-2">
           ${card('Fast Moving Articles', fmtNum(st.fast.count), hasVal(st.fast.netSale) ? `${fmtL(st.fast.netSale)} · ${st.fast.saleShare}% share` : '60D fast', 'text-emerald-600 dark:text-emerald-400')}
@@ -2308,7 +2199,12 @@
         </div>
         <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
           <div class="flex items-center justify-between gap-2 mb-2">
-            <h3 class="text-sm font-bold">${stockSubTab==='fast'?'Top Fast Articles':'Top Slow Articles'}</h3>
+            <div>
+              <h3 class="text-sm font-bold">${stockSubTab==='fast'?'Top Fast Articles':'Top Slow Articles'}</h3>
+              <div class="flex gap-1 mt-1.5 flex-wrap">
+                ${[['ALL','All'],['STOCKOUT','Stockout'],['LOW','Low <15d'],['OVER','Over >90d']].map(([k,l]) => `<button onclick="stockFilter='${k}';render()" class="px-2 py-0.5 rounded text-[10px] font-semibold ${stockFilter===k?'bg-indigo-600 text-white':'bg-slate-100 dark:bg-slate-700 text-slate-500'}">${l}</button>`).join('')}
+              </div>
+            </div>
             <input type="text" value="${searchStock}" oninput="searchStock=this.value;render()" placeholder="Search article..." class="w-36 px-2 py-1 text-[10px] rounded border border-slate-300 dark:border-slate-600 bg-transparent" />
           </div>
           <div class="overflow-x-auto"><table class="w-full text-xs text-left whitespace-nowrap"><thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-2 pr-2.5">Article</th><th class="pr-2">Dept</th><th class="pr-2">60D Qty</th><th class="pr-2">60D ₹</th><th class="pr-2">Contrib%</th><th class="pr-2">SOH</th><th class="pr-2">Cover</th><th>Status</th></tr></thead><tbody>${list.length ? list.map(a => `<tr class="border-b dark:border-slate-700/50"><td class="py-2 pr-2.5 font-bold">${a.article}</td><td class="pr-2 text-slate-500">${a.dept}</td><td class="pr-2">${a.saleQty}</td><td class="pr-2">${fmtINR(a.netSale)}</td><td class="pr-2 font-semibold">${a.contrib}%</td><td class="pr-2 font-bold">${a.closeSoh}</td><td class="pr-2">${a.coverDays>=999?'—':a.coverDays+'d'}</td><td><span class="px-2 py-0.5 rounded text-[10px] font-bold ${a.status==='STOCKOUT'?'bg-rose-100 text-rose-700':'bg-emerald-100 text-emerald-700'}">${a.status}</span></td></tr>`).join('') : emptyRow(8, baseList.length ? 'No match' : 'Upload Excel (.xlsx) to load articles')}</tbody></table></div>
@@ -2316,131 +2212,51 @@
       `;
     }
 
+    let EXPANDED_STAFF = {};
+
     function getStaffActiveRows(dwRows) {
       if (!dwRows || !dwRows.length) return [];
-      // Filter out future empty rows (₹0 sale, 0 bills, 0 qty) so Report Day & WTD are always real logged days
       return dwRows.filter(r => (r.sale || 0) > 0 || (r.bills || 0) > 0 || (r.qty || 0) > 0);
     }
 
-    function openStaffDetailModal(name) {
-      const s = DATA.staff.find(x => x.name === name) || { name };
-      const dwRows = getStaffActiveRows(DATA.teamDaywise[name] || []);
-      const lastDay = dwRows.length ? dwRows[dwRows.length - 1] : null;
-      const last7 = dwRows.slice(-7);
-      const wkTarget = last7.reduce((a, b) => a + (b.target || 0), 0);
-      const wkSale = last7.reduce((a, b) => a + (b.sale || 0), 0);
-      const wkAch = wkTarget > 0 ? Math.round((wkSale / wkTarget) * 1000) / 10 : null;
-      const wkQty = last7.reduce((a, b) => a + (b.qty || 0), 0);
-      const wkFw = last7.reduce((a, b) => a + (b.fw || 0), 0);
-      const wkApp = last7.reduce((a, b) => a + (b.app || 0), 0);
-      const wkAcc = last7.reduce((a, b) => a + (b.acc || 0), 0);
-
-      // Group into weeks (7-day chunks)
-      const weeks = [];
-      for (let i = 0; i < dwRows.length; i += 7) {
-        const chunk = dwRows.slice(i, i + 7);
-        const wt = chunk.reduce((a, b) => a + (b.target || 0), 0);
-        const ws = chunk.reduce((a, b) => a + (b.sale || 0), 0);
-        const wq = chunk.reduce((a, b) => a + (b.qty || 0), 0);
-        const wb = chunk.reduce((a, b) => a + (b.bills || 0), 0);
-        weeks.push({
-          label: `Week ${weeks.length + 1} (${chunk[0].date} – ${chunk[chunk.length - 1].date})`,
-          target: wt, sale: ws, ach: wt ? Math.round((ws / wt) * 1000) / 10 : 0,
-          qty: wq, bills: wb
-        });
-      }
-
-      document.getElementById('sdmHeader').innerHTML = `
-        ${avatarHTML(name, 'w-14 h-14')}
-        <div class="min-w-0">
-          <h2 class="font-bold text-base truncate">${name}</h2>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400">MTD ${fmtL(s.mtdSale)} / ${fmtL(s.monthTarget)} · <b>${hasVal(s.ach) ? s.ach + '%' : '—'}</b> Ach</p>
-        </div>`;
-
-      document.getElementById('sdmBody').innerHTML = `
-        <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center">
-          <div class="rounded-lg bg-emerald-50 dark:bg-emerald-950/40 p-2">
-            <div class="text-[9px] text-slate-500">Report Day</div>
-            <div class="text-xs font-bold text-emerald-700 dark:text-emerald-300">${lastDay ? fmtINR(lastDay.sale) : fmtINR(s.daySale)}</div>
-            <div class="text-[9px] text-slate-400">${lastDay ? lastDay.date : ''}</div>
-          </div>
-          <div class="rounded-lg bg-indigo-50 dark:bg-indigo-950/40 p-2">
-            <div class="text-[9px] text-slate-500">WTD Ach%</div>
-            <div class="text-xs font-bold text-indigo-700 dark:text-indigo-300">${fmtPct(wkAch, 1)}</div>
-            <div class="text-[9px] text-slate-400">${wkSale ? fmtL(wkSale) : '—'}</div>
-          </div>
-          <div class="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
-            <div class="text-[9px] text-slate-500">WTD Qty</div>
-            <div class="text-xs font-bold">${wkQty ? fmtNum(wkQty) : '—'}</div>
-            <div class="text-[9px] text-slate-400">FW ${wkFw} · Ap ${wkApp} · Ac ${wkAcc}</div>
-          </div>
-          <div class="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
-            <div class="text-[9px] text-slate-500">ATV</div>
-            <div class="text-xs font-bold">${fmtINR(s.atv)}</div>
-          </div>
-          <div class="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
-            <div class="text-[9px] text-slate-500">UPT</div>
-            <div class="text-xs font-bold">${fmtNum(s.upt, 2)}</div>
-          </div>
-          <div class="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
-            <div class="text-[9px] text-slate-500">Share</div>
-            <div class="text-xs font-bold">${fmtPct(s.share, 1)}</div>
-          </div>
-        </div>
-
-        ${weeks.length ? `
-        <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-2.5">
-          <div class="font-bold mb-1.5">Week-Wise Breakdown</div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-[11px] text-left whitespace-nowrap">
-              <thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-1.5 pr-2">Week</th><th class="pr-2">Target</th><th class="pr-2">Sale</th><th class="pr-2">Ach%</th><th class="pr-2">Bills</th><th>Qty</th></tr></thead>
-              <tbody>${weeks.map(w => `<tr class="border-b dark:border-slate-700/50"><td class="py-1.5 pr-2 font-medium">${w.label}</td><td class="pr-2">${fmtL(w.target)}</td><td class="pr-2 font-bold">${fmtL(w.sale)}</td><td class="pr-2 font-bold ${w.ach>=100?'text-emerald-600':''}">${w.ach}%</td><td class="pr-2">${w.bills}</td><td>${w.qty}</td></tr>`).join('')}</tbody>
-            </table>
-          </div>
-        </div>` : ''}
-
-        <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-2.5">
-          <div class="font-bold mb-1.5">Day-Wise Breakdown (${dwRows.length} logged days)</div>
-          ${dwRows.length ? `<canvas id="staffModalChart" height="135" class="mb-2"></canvas>` : ''}
-          <div class="overflow-x-auto">
-            <table class="w-full text-[11px] text-left whitespace-nowrap">
-              <thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-1.5 pr-2">Date</th><th class="pr-2">Target</th><th class="pr-2">Sale</th><th class="pr-2">Ach%</th><th class="pr-2">Bills</th><th class="pr-2">Qty</th><th class="pr-2">FW</th><th class="pr-2">App</th><th>Acc</th></tr></thead>
-              <tbody>${dwRows.length ? dwRows.map(r => `<tr class="border-b dark:border-slate-700/50"><td class="py-1.5 pr-2 font-medium">${r.date} (${r.day})</td><td class="pr-2">${fmtINR(r.target)}</td><td class="pr-2 font-bold">${fmtINR(r.sale)}</td><td class="pr-2 ${r.ach>=100?'text-emerald-600 font-bold':'text-slate-500'}">${r.ach}%</td><td class="pr-2">${r.bills}</td><td class="pr-2 font-semibold">${r.qty}</td><td class="pr-2">${r.fw}</td><td class="pr-2">${r.app}</td><td>${r.acc}</td></tr>`).join('') : emptyRow(9, 'No day-wise rows logged yet for this staff member')}</tbody>
-            </table>
-          </div>
-        </div>`;
-
-      document.getElementById('staffDetailModal').classList.remove('hidden');
-
-      if (dwRows.length && typeof Chart !== 'undefined') {
-        const cc = chartColors();
-        const canvas = document.getElementById('staffModalChart');
-        if (canvas) {
-          charts.push(new Chart(canvas, {
-            type: 'bar',
-            data: {
-              labels: dwRows.map(x => x.date),
-              datasets: [
-                { label: 'Target', data: dwRows.map(x => x.target), backgroundColor: '#94a3b8' },
-                { label: 'Sale', data: dwRows.map(x => x.sale), backgroundColor: '#10b981' }
-              ]
-            },
-            options: { responsive: true, plugins: { legend: { labels: { color: cc.text, boxWidth: 10, font: { size: 10 } } } }, scales: { x: { ticks: { color: cc.text, font: { size: 9 } }, grid: { color: cc.grid } }, y: { ticks: { color: cc.text, font: { size: 9 } }, grid: { color: cc.grid } } } }
-          }));
+    function getStaffDaywiseRows(name) {
+      const map = DATA.teamDaywise || {};
+      if (!name) return [];
+      // 1. Exact match
+      if (map[name] && map[name].length) return getStaffActiveRows(map[name]);
+      // 2. Case-insensitive trimmed match
+      const target = name.trim().toLowerCase().replace(/\s+/g, ' ');
+      const keys = Object.keys(map);
+      for (const k of keys) {
+        if (k.trim().toLowerCase().replace(/\s+/g, ' ') === target) {
+          return getStaffActiveRows(map[k]);
         }
       }
+      // 3. First-name / substring match (e.g. "Suresh K" vs "Suresh")
+      const first = target.split(' ')[0];
+      for (const k of keys) {
+        const kl = k.trim().toLowerCase();
+        if (kl.includes(target) || target.includes(kl) || (first.length >= 3 && kl.split(' ')[0] === first)) {
+          return getStaffActiveRows(map[k]);
+        }
+      }
+      return [];
     }
 
-    function closeStaffDetailModal() {
-      document.getElementById('staffDetailModal').classList.add('hidden');
+    function toggleStaffExpand(name) {
+      EXPANDED_STAFF[name] = !EXPANDED_STAFF[name];
+      render();
     }
 
     function renderStaff() {
       return `
-        <div class="text-[11px] text-slate-500 dark:text-slate-400 px-1">Tap any team member card to open their enlarged Day-Wise & Week-Wise breakdown.</div>
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <span class="text-[10px] font-bold uppercase text-slate-400 shrink-0 mr-1">Sort:</span>
+          ${[['mtdSale','MTD Sale'],['ach','Ach %'],['daySale','Day Sale'],['upt','UPT'],['sfr','SFR %']].map(([k,l]) => `<button onclick="STAFF_SORT='${k}';render()" class="px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 ${STAFF_SORT===k?'bg-indigo-600 text-white':'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${l}</button>`).join('')}
+        </div>
         <div class="space-y-3">
-          ${DATA.staff.length ? DATA.staff.map((s, i) => {
-            const dwRows = getStaffActiveRows(DATA.teamDaywise[s.name] || []);
+          ${DATA.staff.length ? [...DATA.staff].sort((a,b) => (b[STAFF_SORT]||0) - (a[STAFF_SORT]||0)).map((s, i) => {
+            const dwRows = getStaffDaywiseRows(s.name);
             const dayRow = dwRows.length ? dwRows[dwRows.length - 1] : null;
             const rDaySale = dayRow ? dayRow.sale : s.daySale;
             const rDayQty = dayRow ? dayRow.qty : 0;
@@ -2459,72 +2275,122 @@
             const wtdTgt = last7.reduce((a, b) => a + (b.target || 0), 0);
             const wtdAch = wtdTgt > 0 ? Math.round((wtdSale / wtdTgt) * 1000) / 10 : null;
 
-            return `<div onclick="openStaffDetailModal('${s.name.replace(/'/g, "\\'")}')" class="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm space-y-3 cursor-pointer hover:border-indigo-400 dark:hover:border-indigo-500 active:scale-[0.99] transition">
-              <div class="flex items-center gap-3.5">
-                ${avatarHTML(s.name, 'w-20 h-20')}
-                <div class="flex-1 min-w-0">
-                  <div class="flex justify-between items-center gap-2">
-                    <div class="font-bold text-base truncate">#${i+1} ${s.name}</div>
-                    <div class="flex items-center gap-2 shrink-0">
-                      <button onclick="event.stopPropagation(); shareStaffWhatsApp('${s.name.replace(/'/g, "\\'")}')" class="px-2.5 py-1 text-[10px] font-semibold rounded-md bg-emerald-600 text-white hover:bg-emerald-700">WA</button>
-                      <span class="text-xs font-bold ${s.ach>=100?'text-emerald-600':s.ach>=70?'text-amber-500':'text-rose-500'}">${s.ach}% Ach</span>
+            const isExp = !!EXPANDED_STAFF[s.name];
+            const safeName = s.name.replace(/'/g, "\\'");
+
+            // Group into weeks (7-day chunks)
+            const weeks = [];
+            for (let w = 0; w < dwRows.length; w += 7) {
+              const chunk = dwRows.slice(w, w + 7);
+              const wt = chunk.reduce((a, b) => a + (b.target || 0), 0);
+              const ws = chunk.reduce((a, b) => a + (b.sale || 0), 0);
+              const wq = chunk.reduce((a, b) => a + (b.qty || 0), 0);
+              const wb = chunk.reduce((a, b) => a + (b.bills || 0), 0);
+              weeks.push({
+                label: `Week ${weeks.length + 1} (${chunk[0].date} – ${chunk[chunk.length - 1].date})`,
+                target: wt, sale: ws, ach: wt ? Math.round((ws / wt) * 1000) / 10 : 0,
+                qty: wq, bills: wb
+              });
+            }
+
+            return `<div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+              <div class="p-4 space-y-3">
+                <div class="flex items-center gap-3.5">
+                  ${avatarHTML(s.name, 'w-20 h-20')}
+                  <div class="flex-1 min-w-0">
+                    <div class="flex justify-between items-center gap-2">
+                      <div class="font-bold text-base truncate">#${i+1} ${s.name}</div>
+                      <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="event.stopPropagation(); shareStaffWhatsApp('${safeName}')" class="px-2.5 py-1 text-[10px] font-semibold rounded-md bg-emerald-600 text-white hover:bg-emerald-700">WA</button>
+                        <span class="text-xs font-bold ${s.ach>=100?'text-emerald-600':s.ach>=70?'text-amber-500':'text-rose-500'}">${s.ach}% Ach</span>
+                      </div>
+                    </div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">MTD <b>${fmtL(s.mtdSale)}</b> / ${fmtL(s.monthTarget)} · Bal <b>${fmtL(s.balance)}</b> · Need <b>${fmtINR(hasVal(s.balance) && DATA.daysLeft ? Math.round(s.balance / Math.max(1, DATA.daysLeft)) : null)}/d</b></div>
+                    <div class="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full mt-1.5 overflow-hidden">
+                      <div class="bg-indigo-600 h-full" style="width:${Math.min(100, s.ach)}%"></div>
                     </div>
                   </div>
-                  <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">MTD <b>${fmtL(s.mtdSale)}</b> / ${fmtL(s.monthTarget)} · Bal <b>${fmtL(s.balance)}</b> · Trend <b>${fmtL(s.trending)}</b></div>
-                  <div class="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full mt-1.5 overflow-hidden">
-                    <div class="bg-indigo-600 h-full" style="width:${Math.min(100, s.ach)}%"></div>
+                </div>
+
+                <!-- Report Day & WTD Qty Matrix -->
+                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                  <div class="rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50 p-2.5 space-y-1">
+                    <div class="font-bold text-emerald-700 dark:text-emerald-300 flex justify-between">
+                      <span>Report Day ${dayRow ? '('+dayRow.date+')' : ''}</span>
+                      <span>${hasVal(rDayAch) ? rDayAch+'%' : ''}</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-x-2 gap-y-0.5">
+                      <span>Sale: <b>${fmtINR(rDaySale)}</b></span>
+                      <span>Bills: <b>${fmtNum(rDayBills)}</b></span>
+                      <span>Qty: <b>${fmtNum(rDayQty)}</b></span>
+                      <span>FW: <b>${fmtNum(rDayFw)}</b></span>
+                      <span>App: <b>${fmtNum(rDayApp)}</b></span>
+                      <span>Acc: <b>${fmtNum(rDayAcc)}</b></span>
+                    </div>
+                  </div>
+                  <div class="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/50 p-2.5 space-y-1">
+                    <div class="font-bold text-indigo-700 dark:text-indigo-300 flex justify-between">
+                      <span>Week Till Date (${last7.length}d)</span>
+                      <span>${hasVal(wtdAch) ? wtdAch+'%' : ''}</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-x-2 gap-y-0.5">
+                      <span>Sale: <b>${fmtL(wtdSale)}</b></span>
+                      <span>Qty: <b>${fmtNum(wtdQty)}</b></span>
+                      <span>FW: <b>${fmtNum(wtdFw)}</b></span>
+                      <span>App: <b>${fmtNum(wtdApp)}</b></span>
+                      <span>Acc: <b>${fmtNum(wtdAcc)}</b></span>
+                      <span>Share: <b>${fmtPct(s.share,1)}</b></span>
+                    </div>
                   </div>
                 </div>
+
+                <!-- Full MTD KPI Matrix -->
+                <div class="grid grid-cols-4 gap-1.5 text-center text-[11px] bg-slate-50 dark:bg-slate-900/50 rounded-xl p-2 border border-slate-100 dark:border-slate-700/60">
+                  <div><span class="text-slate-400 block text-[9px]">MTD Qty</span><b>${fmtNum(s.qty)}</b></div>
+                  <div><span class="text-slate-400 block text-[9px]">Bills</span><b>${fmtNum(s.bills)}</b></div>
+                  <div><span class="text-slate-400 block text-[9px]">FW Qty</span><b>${fmtNum(s.fwQty)}</b></div>
+                  <div><span class="text-slate-400 block text-[9px]">FUPT</span><b>${fmtNum(s.fupt,2)}</b></div>
+                  <div><span class="text-slate-400 block text-[9px]">App Qty</span><b>${fmtNum(s.appQty)}</b></div>
+                  <div><span class="text-slate-400 block text-[9px]">AFR</span><b>${fmtPct(s.afr,1)}</b></div>
+                  <div><span class="text-slate-400 block text-[9px]">Acc Qty</span><b>${fmtNum(s.accQty)}</b></div>
+                  <div><span class="text-slate-400 block text-[9px]">SFR</span><b>${fmtPct(s.sfr,1)}</b></div>
+                  <div><span class="text-slate-400 block text-[9px]">ATV</span><b>${fmtINR(s.atv)}</b></div>
+                  <div><span class="text-slate-400 block text-[9px]">ASP</span><b>${fmtINR(s.asp)}</b></div>
+                  <div><span class="text-slate-400 block text-[9px]">UPT</span><b>${fmtNum(s.upt,2)}</b></div>
+                  <div><span class="text-slate-400 block text-[9px]">Share</span><b>${fmtPct(s.share,1)}</b></div>
+                </div>
+
+                ${isExp ? `
+                <!-- Inline Expanded Day-Wise & Week-Wise Breakdown -->
+                <div class="pt-3 mt-1 border-t border-slate-200 dark:border-slate-700 space-y-3 text-xs">
+                  ${weeks.length ? `
+                  <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-2.5">
+                    <div class="font-bold mb-1.5 text-indigo-700 dark:text-indigo-300">Week-Wise Breakdown</div>
+                    <div class="overflow-x-auto">
+                      <table class="w-full text-[11px] text-left whitespace-nowrap">
+                        <thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-1.5 pr-2">Week</th><th class="pr-2">Target</th><th class="pr-2">Sale</th><th class="pr-2">Ach%</th><th class="pr-2">Bills</th><th>Qty</th></tr></thead>
+                        <tbody>${weeks.map(w => `<tr class="border-b dark:border-slate-700/50"><td class="py-1.5 pr-2 font-medium">${w.label}</td><td class="pr-2">${fmtL(w.target)}</td><td class="pr-2 font-bold">${fmtL(w.sale)}</td><td class="pr-2 font-bold ${w.ach>=100?'text-emerald-600':''}">${w.ach}%</td><td class="pr-2">${w.bills}</td><td>${w.qty}</td></tr>`).join('')}</tbody>
+                      </table>
+                    </div>
+                  </div>` : ''}
+
+                  <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-2.5">
+                    <div class="font-bold mb-1.5 text-emerald-700 dark:text-emerald-300">Day-Wise Breakdown (${dwRows.length} logged days)</div>
+                    <div class="overflow-x-auto">
+                      <table class="w-full text-[11px] text-left whitespace-nowrap">
+                        <thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-1.5 pr-2">Date</th><th class="pr-2">Target</th><th class="pr-2">Sale</th><th class="pr-2">Ach%</th><th class="pr-2">Bills</th><th class="pr-2">Qty</th><th class="pr-2">FW</th><th class="pr-2">App</th><th>Acc</th></tr></thead>
+                        <tbody>${dwRows.length ? dwRows.map(r => `<tr class="border-b dark:border-slate-700/50"><td class="py-1.5 pr-2 font-medium">${r.date} (${r.day})</td><td class="pr-2">${fmtINR(r.target)}</td><td class="pr-2 font-bold">${fmtINR(r.sale)}</td><td class="pr-2 ${r.ach>=100?'text-emerald-600 font-bold':'text-slate-500'}">${r.ach}%</td><td class="pr-2">${r.bills}</td><td class="pr-2 font-semibold">${r.qty}</td><td class="pr-2">${r.fw}</td><td class="pr-2">${r.app}</td><td>${r.acc}</td></tr>`).join('') : emptyRow(9, 'No day-wise rows logged yet for this staff member')}</tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>` : ''}
               </div>
 
-              <!-- Report Day & WTD Qty Matrix -->
-              <div class="grid grid-cols-2 gap-2 text-[11px]">
-                <div class="rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50 p-2.5 space-y-1">
-                  <div class="font-bold text-emerald-700 dark:text-emerald-300 flex justify-between">
-                    <span>Report Day ${dayRow ? '('+dayRow.date+')' : ''}</span>
-                    <span>${hasVal(rDayAch) ? rDayAch+'%' : ''}</span>
-                  </div>
-                  <div class="grid grid-cols-2 gap-x-2 gap-y-0.5">
-                    <span>Sale: <b>${fmtINR(rDaySale)}</b></span>
-                    <span>Bills: <b>${fmtNum(rDayBills)}</b></span>
-                    <span>Qty: <b>${fmtNum(rDayQty)}</b></span>
-                    <span>FW: <b>${fmtNum(rDayFw)}</b></span>
-                    <span>App: <b>${fmtNum(rDayApp)}</b></span>
-                    <span>Acc: <b>${fmtNum(rDayAcc)}</b></span>
-                  </div>
-                </div>
-                <div class="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/50 p-2.5 space-y-1">
-                  <div class="font-bold text-indigo-700 dark:text-indigo-300 flex justify-between">
-                    <span>Week Till Date (${last7.length}d)</span>
-                    <span>${hasVal(wtdAch) ? wtdAch+'%' : ''}</span>
-                  </div>
-                  <div class="grid grid-cols-2 gap-x-2 gap-y-0.5">
-                    <span>Sale: <b>${fmtL(wtdSale)}</b></span>
-                    <span>Qty: <b>${fmtNum(wtdQty)}</b></span>
-                    <span>FW: <b>${fmtNum(wtdFw)}</b></span>
-                    <span>App: <b>${fmtNum(wtdApp)}</b></span>
-                    <span>Acc: <b>${fmtNum(wtdAcc)}</b></span>
-                    <span>Share: <b>${fmtPct(s.share,1)}</b></span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Full MTD KPI Matrix -->
-              <div class="grid grid-cols-4 gap-1.5 text-center text-[11px] bg-slate-50 dark:bg-slate-900/50 rounded-xl p-2 border border-slate-100 dark:border-slate-700/60">
-                <div><span class="text-slate-400 block text-[9px]">MTD Qty</span><b>${fmtNum(s.qty)}</b></div>
-                <div><span class="text-slate-400 block text-[9px]">Bills</span><b>${fmtNum(s.bills)}</b></div>
-                <div><span class="text-slate-400 block text-[9px]">FW Qty</span><b>${fmtNum(s.fwQty)}</b></div>
-                <div><span class="text-slate-400 block text-[9px]">FUPT</span><b>${fmtNum(s.fupt,2)}</b></div>
-                <div><span class="text-slate-400 block text-[9px]">App Qty</span><b>${fmtNum(s.appQty)}</b></div>
-                <div><span class="text-slate-400 block text-[9px]">AFR</span><b>${fmtPct(s.afr,1)}</b></div>
-                <div><span class="text-slate-400 block text-[9px]">Acc Qty</span><b>${fmtNum(s.accQty)}</b></div>
-                <div><span class="text-slate-400 block text-[9px]">SFR</span><b>${fmtPct(s.sfr,1)}</b></div>
-                <div><span class="text-slate-400 block text-[9px]">ATV</span><b>${fmtINR(s.atv)}</b></div>
-                <div><span class="text-slate-400 block text-[9px]">ASP</span><b>${fmtINR(s.asp)}</b></div>
-                <div><span class="text-slate-400 block text-[9px]">UPT</span><b>${fmtNum(s.upt,2)}</b></div>
-                <div><span class="text-slate-400 block text-[9px]">Share</span><b>${fmtPct(s.share,1)}</b></div>
-              </div>
-              <div class="text-center text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 pt-0.5">Tap for Day-Wise & Week-Wise breakdown →</div>
+              <!-- Tappable Bottom Expand/Collapse Bar on Same Card -->
+              <button onclick="toggleStaffExpand('${safeName}')" class="w-full py-2.5 px-4 bg-slate-50 dark:bg-slate-900/60 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 border-t border-slate-200 dark:border-slate-700 flex items-center justify-center gap-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 transition">
+                <span>${isExp ? 'Hide Day-Wise & Week-Wise' : 'Tap to expand Day-Wise & Week-Wise'}</span>
+                <svg class="w-4 h-4 transition-transform duration-200 ${isExp ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
             </div>`;
           }).join('') : `<div class="bg-white dark:bg-slate-800 rounded-xl p-6 text-center text-xs text-slate-400 border border-dashed border-slate-300 dark:border-slate-700">Upload your Excel workbook to see team cards.</div>`}
         </div>`;
