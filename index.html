@@ -80,6 +80,20 @@
     </div>
   </div>
 
+  <!-- Staff Enlarged Detail Modal (Day-Wise & Week-Wise) -->
+  <div id="staffDetailModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-2xl w-full p-4 space-y-3 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b dark:border-slate-700 pb-2.5">
+        <div id="sdmHeader" class="flex items-center gap-3 min-w-0"></div>
+        <button onclick="closeStaffDetailModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none px-1">&times;</button>
+      </div>
+      <div id="sdmBody" class="space-y-3 text-xs"></div>
+      <div class="flex justify-end pt-2 border-t dark:border-slate-700">
+        <button onclick="closeStaffDetailModal()" class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white">Done</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Team Member WhatsApp Share Modal -->
   <div id="staffWaModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl max-h-[80vh] overflow-y-auto">
@@ -154,7 +168,7 @@
       <div class="min-w-0 pr-2 flex items-center gap-2.5 flex-1">
         <div class="min-w-0">
           <h1 class="font-bold text-sm leading-tight truncate">Lakeshore Mall Hyderabad</h1>
-          <p id="hdrDate" class="text-xs text-indigo-200 truncate flex items-center gap-1.5"><span id="hdrLiveDot" class="inline-block w-2 h-2 rounded-full bg-slate-400 shrink-0"></span><span id="hdrDateText" class="truncate">No sheet loaded · v36</span></p>
+          <p id="hdrDate" class="text-xs text-indigo-200 truncate flex items-center gap-1.5"><span id="hdrLiveDot" class="inline-block w-2 h-2 rounded-full bg-slate-400 shrink-0"></span><span id="hdrDateText" class="truncate">No sheet loaded · v37</span></p>
         </div>
         <div class="ml-auto mr-1 flex items-center gap-1.5 shrink-0">
           <select id="monthSelector" onchange="selectMonth(this.value)" class="hidden px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold border border-white/25 outline-none cursor-pointer shrink-0">
@@ -589,16 +603,16 @@
       const txtEl = document.getElementById('hdrDateText');
       if (DATA.hasData && LAST_AUDIT.source) {
         if (dotEl) dotEl.className = 'inline-block w-2 h-2 rounded-full bg-emerald-400 shrink-0';
-        if (txtEl) txtEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v36`;
-        else if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v36`;
+        if (txtEl) txtEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v37`;
+        else if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v37`;
         const todayStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
         const isStale = LAST_AUDIT.date && LAST_AUDIT.date !== todayStr;
         if (statusEl) statusEl.innerHTML = `${isStale ? '<span class="px-1.5 py-0.5 mr-1 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 font-bold text-[9px]">CACHED</span>' : ''}<b>${LAST_AUDIT.source}</b> · ${LAST_AUDIT.time}`;
         if (clearBtn) clearBtn.classList.remove('hidden');
       } else {
         if (dotEl) dotEl.className = 'inline-block w-2 h-2 rounded-full bg-slate-400 shrink-0';
-        if (txtEl) txtEl.textContent = `No sheet loaded · v36`;
-        else if (hdrEl) hdrEl.textContent = `No sheet loaded · v36`;
+        if (txtEl) txtEl.textContent = `No sheet loaded · v37`;
+        else if (hdrEl) hdrEl.textContent = `No sheet loaded · v37`;
         if (statusEl) statusEl.innerHTML = `Empty mode · Tap <b>⋮ Menu</b> to upload Excel`;
         if (clearBtn) clearBtn.classList.add('hidden');
       }
@@ -1474,13 +1488,25 @@
       if (sday) {
         const rows = sheetToMatrix(sday);
         let tCount = 0;
-        [['Suresh K', 1], ['Mickel', 12], ['Adil', 23], ['Amer', 34], ['Srividhya', 45], ['Prashanth', 56]].forEach(([name, col]) => {
+        const _sDayCols = [];
+        for (let c = 0; c < (rows[0]?.length || 0); c++) {
+          const h0 = rows[0] && ss(rows[0][c]);
+          if (h0 && h0.length >= 2 && !h0.toLowerCase().includes('date') && !h0.toLowerCase().includes('day') && !h0.toLowerCase().includes('total')) {
+            _sDayCols.push([h0, c]);
+          }
+        }
+        const _useCols = _sDayCols.length ? _sDayCols : [['Suresh K', 1], ['Mickel', 12], ['Adil', 23], ['Amer', 34], ['Srividhya', 45], ['Prashanth', 56]];
+        _useCols.forEach(([name, col]) => {
           const list = [];
           for (let r = 2; r <= 32; r++) {
             const cellDt = rows[r] && rows[r][col];
             if (!cellDt || ss(cellDt).toLowerCase() === 'total') break;
             const info = excelDateToLabel(cellDt);
             if (!info.date) continue;
+            const _rSale = sn(rows[r][col+3], 0);
+            const _rBills = Math.round(sn(rows[r][col+5], 0));
+            const _rQty = Math.round(sn(rows[r][col+6], 0));
+            if (_rSale === 0 && _rBills === 0 && _rQty === 0) continue;
             list.push({ date: info.date, day: ss(rows[r][col+1]).slice(0,3) || info.day, target: sn(rows[r][col+2], 0), sale: sn(rows[r][col+3], 0), ach: sn(rows[r][col+4] * 100, 1), bills: Math.round(sn(rows[r][col+5], 0)), qty: Math.round(sn(rows[r][col+6], 0)), fw: Math.round(sn(rows[r][col+7], 0)), app: Math.round(sn(rows[r][col+8], 0)), acc: Math.round(sn(rows[r][col+9], 0)) });
           }
           if (list.length) { next.teamDaywise[name] = list; tCount++; }
@@ -2290,84 +2316,132 @@
       `;
     }
 
-    function renderStaff() {
-      const subBtns = `<div class="flex gap-1 bg-slate-200 dark:bg-slate-800 p-1 rounded-lg">
-        <button onclick="staffSubTab='daywise';render()" class="flex-1 py-1.5 text-[11px] font-semibold rounded-md ${staffSubTab==='daywise'?'bg-white dark:bg-slate-700 shadow':''}">Day-Wise Staff Sales</button>
-        <button onclick="staffSubTab='summary';render()" class="flex-1 py-1.5 text-[11px] font-semibold rounded-md ${staffSubTab==='summary'?'bg-white dark:bg-slate-700 shadow':''}">Summary</button>
-      </div>`;
+    function getStaffActiveRows(dwRows) {
+      if (!dwRows || !dwRows.length) return [];
+      // Filter out future empty rows (₹0 sale, 0 bills, 0 qty) so Report Day & WTD are always real logged days
+      return dwRows.filter(r => (r.sale || 0) > 0 || (r.bills || 0) > 0 || (r.qty || 0) > 0);
+    }
 
-      if (staffSubTab === 'daywise') {
-        const names = DATA.staff.length ? DATA.staff.map(s => s.name) : Object.keys(DATA.teamDaywise);
-        const cur = selectedStaff || names[0] || '';
-        const rows = DATA.teamDaywise[cur] || [];
-        const staffObj = DATA.staff.find(x => x.name === cur) || {};
+    function openStaffDetailModal(name) {
+      const s = DATA.staff.find(x => x.name === name) || { name };
+      const dwRows = getStaffActiveRows(DATA.teamDaywise[name] || []);
+      const lastDay = dwRows.length ? dwRows[dwRows.length - 1] : null;
+      const last7 = dwRows.slice(-7);
+      const wkTarget = last7.reduce((a, b) => a + (b.target || 0), 0);
+      const wkSale = last7.reduce((a, b) => a + (b.sale || 0), 0);
+      const wkAch = wkTarget > 0 ? Math.round((wkSale / wkTarget) * 1000) / 10 : null;
+      const wkQty = last7.reduce((a, b) => a + (b.qty || 0), 0);
+      const wkFw = last7.reduce((a, b) => a + (b.fw || 0), 0);
+      const wkApp = last7.reduce((a, b) => a + (b.app || 0), 0);
+      const wkAcc = last7.reduce((a, b) => a + (b.acc || 0), 0);
 
-        const latestDay = rows.length ? rows[rows.length - 1] : null;
-        const dayAchPct = latestDay ? latestDay.ach : (staffObj.daySale && staffObj.monthTarget ? Math.round((staffObj.daySale / (staffObj.monthTarget / 30)) * 1000) / 10 : null);
-        const last7 = rows.slice(-7);
-        const wkTarget = last7.reduce((a, b) => a + (b.target || 0), 0);
-        const wkSale = last7.reduce((a, b) => a + (b.sale || 0), 0);
-        const wkAchPct = wkTarget > 0 ? Math.round((wkSale / wkTarget) * 1000) / 10 : null;
-        const wkQty = last7.reduce((a, b) => a + (b.qty || 0), 0);
-
-        return subBtns + `
-          <div class="bg-white dark:bg-slate-800 rounded-xl p-3.5 border border-slate-200 dark:border-slate-700 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-3">${avatarHTML(cur, 'w-16 h-16')}
-                <div>
-                  <h3 class="text-base font-bold leading-tight">${cur || 'Select Staff'}</h3>
-                  <div class="text-[11px] text-slate-500">MTD ${fmtL(staffObj.mtdSale)} · ${hasVal(staffObj.ach) ? staffObj.ach + '%' : '—'} Ach</div>
-                </div>
-              </div>
-              <select onchange="selectedStaff=this.value;render()" class="text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent px-2.5 py-1.5 font-semibold">${names.length ? names.map(n => `<option value="${n}" ${n===cur?'selected':''}>${n}</option>`).join('') : `<option>No data</option>`}</select>
-            </div>
-
-            <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center">
-              <div class="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
-                <div class="text-[10px] text-slate-400">Day Ach%</div>
-                <div class="text-xs font-bold ${hasVal(dayAchPct) && dayAchPct >= 100 ? 'text-emerald-600' : 'text-indigo-600 dark:text-indigo-300'}">${fmtPct(dayAchPct, 1)}</div>
-              </div>
-              <div class="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
-                <div class="text-[10px] text-slate-400">Weekly Ach%</div>
-                <div class="text-xs font-bold ${hasVal(wkAchPct) && wkAchPct >= 100 ? 'text-emerald-600' : 'text-amber-600 dark:text-amber-400'}">${fmtPct(wkAchPct, 1)}</div>
-              </div>
-              <div class="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
-                <div class="text-[10px] text-slate-400">Weekly Sale</div>
-                <div class="text-xs font-bold">${wkSale ? fmtL(wkSale) : '—'}</div>
-              </div>
-              <div class="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
-                <div class="text-[10px] text-slate-400">Weekly Qty</div>
-                <div class="text-xs font-bold">${wkQty ? fmtNum(wkQty) : '—'}</div>
-              </div>
-              <div class="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
-                <div class="text-[10px] text-slate-400">ATV</div>
-                <div class="text-xs font-bold">${fmtINR(staffObj.atv)}</div>
-              </div>
-              <div class="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
-                <div class="text-[10px] text-slate-400">UPT</div>
-                <div class="text-xs font-bold">${fmtNum(staffObj.upt, 2)}</div>
-              </div>
-            </div>
-
-            ${rows.length ? `<canvas id="staffDayChart" height="145"></canvas>` : `<div class="h-24 flex items-center justify-center rounded-lg border border-dashed border-slate-300 dark:border-slate-700 text-[10px] text-slate-400">Daily chart populates after upload</div>`}
-            <div class="overflow-x-auto mt-2">
-              <table class="w-full text-xs text-left whitespace-nowrap">
-                <thead class="text-slate-500 border-b dark:border-slate-700">
-                  <tr><th class="py-2 pr-2.5">Date</th><th class="pr-2">Target</th><th class="pr-2">Sale</th><th class="pr-2">Day Ach%</th><th class="pr-2">Bills</th><th class="pr-2">Qty</th><th class="pr-2">FW</th><th class="pr-2">App</th><th>Acc</th></tr>
-                </thead>
-                <tbody>${rows.length ? rows.map(r => `<tr class="border-b dark:border-slate-700/50"><td class="py-2 pr-2.5 font-medium">${r.date} (${r.day})</td><td class="pr-2">${fmtINR(r.target)}</td><td class="pr-2 font-bold">${fmtINR(r.sale)}</td><td class="pr-2 ${r.ach>=100?'text-emerald-600 font-bold':'text-slate-500'}">${r.ach}%</td><td class="pr-2">${r.bills}</td><td class="pr-2 font-semibold">${r.qty}</td><td class="pr-2">${r.fw}</td><td class="pr-2">${r.app}</td><td>${r.acc}</td></tr>`).join('') : emptyRow(9)}</tbody>
-              </table>
-            </div>
-          </div>`;
+      // Group into weeks (7-day chunks)
+      const weeks = [];
+      for (let i = 0; i < dwRows.length; i += 7) {
+        const chunk = dwRows.slice(i, i + 7);
+        const wt = chunk.reduce((a, b) => a + (b.target || 0), 0);
+        const ws = chunk.reduce((a, b) => a + (b.sale || 0), 0);
+        const wq = chunk.reduce((a, b) => a + (b.qty || 0), 0);
+        const wb = chunk.reduce((a, b) => a + (b.bills || 0), 0);
+        weeks.push({
+          label: `Week ${weeks.length + 1} (${chunk[0].date} – ${chunk[chunk.length - 1].date})`,
+          target: wt, sale: ws, ach: wt ? Math.round((ws / wt) * 1000) / 10 : 0,
+          qty: wq, bills: wb
+        });
       }
 
-      return subBtns + `
+      document.getElementById('sdmHeader').innerHTML = `
+        ${avatarHTML(name, 'w-14 h-14')}
+        <div class="min-w-0">
+          <h2 class="font-bold text-base truncate">${name}</h2>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">MTD ${fmtL(s.mtdSale)} / ${fmtL(s.monthTarget)} · <b>${hasVal(s.ach) ? s.ach + '%' : '—'}</b> Ach</p>
+        </div>`;
+
+      document.getElementById('sdmBody').innerHTML = `
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center">
+          <div class="rounded-lg bg-emerald-50 dark:bg-emerald-950/40 p-2">
+            <div class="text-[9px] text-slate-500">Report Day</div>
+            <div class="text-xs font-bold text-emerald-700 dark:text-emerald-300">${lastDay ? fmtINR(lastDay.sale) : fmtINR(s.daySale)}</div>
+            <div class="text-[9px] text-slate-400">${lastDay ? lastDay.date : ''}</div>
+          </div>
+          <div class="rounded-lg bg-indigo-50 dark:bg-indigo-950/40 p-2">
+            <div class="text-[9px] text-slate-500">WTD Ach%</div>
+            <div class="text-xs font-bold text-indigo-700 dark:text-indigo-300">${fmtPct(wkAch, 1)}</div>
+            <div class="text-[9px] text-slate-400">${wkSale ? fmtL(wkSale) : '—'}</div>
+          </div>
+          <div class="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
+            <div class="text-[9px] text-slate-500">WTD Qty</div>
+            <div class="text-xs font-bold">${wkQty ? fmtNum(wkQty) : '—'}</div>
+            <div class="text-[9px] text-slate-400">FW ${wkFw} · Ap ${wkApp} · Ac ${wkAcc}</div>
+          </div>
+          <div class="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
+            <div class="text-[9px] text-slate-500">ATV</div>
+            <div class="text-xs font-bold">${fmtINR(s.atv)}</div>
+          </div>
+          <div class="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
+            <div class="text-[9px] text-slate-500">UPT</div>
+            <div class="text-xs font-bold">${fmtNum(s.upt, 2)}</div>
+          </div>
+          <div class="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-2">
+            <div class="text-[9px] text-slate-500">Share</div>
+            <div class="text-xs font-bold">${fmtPct(s.share, 1)}</div>
+          </div>
+        </div>
+
+        ${weeks.length ? `
+        <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-2.5">
+          <div class="font-bold mb-1.5">Week-Wise Breakdown</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[11px] text-left whitespace-nowrap">
+              <thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-1.5 pr-2">Week</th><th class="pr-2">Target</th><th class="pr-2">Sale</th><th class="pr-2">Ach%</th><th class="pr-2">Bills</th><th>Qty</th></tr></thead>
+              <tbody>${weeks.map(w => `<tr class="border-b dark:border-slate-700/50"><td class="py-1.5 pr-2 font-medium">${w.label}</td><td class="pr-2">${fmtL(w.target)}</td><td class="pr-2 font-bold">${fmtL(w.sale)}</td><td class="pr-2 font-bold ${w.ach>=100?'text-emerald-600':''}">${w.ach}%</td><td class="pr-2">${w.bills}</td><td>${w.qty}</td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </div>` : ''}
+
+        <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-2.5">
+          <div class="font-bold mb-1.5">Day-Wise Breakdown (${dwRows.length} logged days)</div>
+          ${dwRows.length ? `<canvas id="staffModalChart" height="135" class="mb-2"></canvas>` : ''}
+          <div class="overflow-x-auto">
+            <table class="w-full text-[11px] text-left whitespace-nowrap">
+              <thead class="text-slate-500 border-b dark:border-slate-700"><tr><th class="py-1.5 pr-2">Date</th><th class="pr-2">Target</th><th class="pr-2">Sale</th><th class="pr-2">Ach%</th><th class="pr-2">Bills</th><th class="pr-2">Qty</th><th class="pr-2">FW</th><th class="pr-2">App</th><th>Acc</th></tr></thead>
+              <tbody>${dwRows.length ? dwRows.map(r => `<tr class="border-b dark:border-slate-700/50"><td class="py-1.5 pr-2 font-medium">${r.date} (${r.day})</td><td class="pr-2">${fmtINR(r.target)}</td><td class="pr-2 font-bold">${fmtINR(r.sale)}</td><td class="pr-2 ${r.ach>=100?'text-emerald-600 font-bold':'text-slate-500'}">${r.ach}%</td><td class="pr-2">${r.bills}</td><td class="pr-2 font-semibold">${r.qty}</td><td class="pr-2">${r.fw}</td><td class="pr-2">${r.app}</td><td>${r.acc}</td></tr>`).join('') : emptyRow(9, 'No day-wise rows logged yet for this staff member')}</tbody>
+            </table>
+          </div>
+        </div>`;
+
+      document.getElementById('staffDetailModal').classList.remove('hidden');
+
+      if (dwRows.length && typeof Chart !== 'undefined') {
+        const cc = chartColors();
+        const canvas = document.getElementById('staffModalChart');
+        if (canvas) {
+          charts.push(new Chart(canvas, {
+            type: 'bar',
+            data: {
+              labels: dwRows.map(x => x.date),
+              datasets: [
+                { label: 'Target', data: dwRows.map(x => x.target), backgroundColor: '#94a3b8' },
+                { label: 'Sale', data: dwRows.map(x => x.sale), backgroundColor: '#10b981' }
+              ]
+            },
+            options: { responsive: true, plugins: { legend: { labels: { color: cc.text, boxWidth: 10, font: { size: 10 } } } }, scales: { x: { ticks: { color: cc.text, font: { size: 9 } }, grid: { color: cc.grid } }, y: { ticks: { color: cc.text, font: { size: 9 } }, grid: { color: cc.grid } } } }
+          }));
+        }
+      }
+    }
+
+    function closeStaffDetailModal() {
+      document.getElementById('staffDetailModal').classList.add('hidden');
+    }
+
+    function renderStaff() {
+      return `
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 px-1">Tap any team member card to open their enlarged Day-Wise & Week-Wise breakdown.</div>
         <div class="space-y-3">
           ${DATA.staff.length ? DATA.staff.map((s, i) => {
-            const dwRows = DATA.teamDaywise[s.name] || [];
-            const dayRow = SELECTED_DATE
-              ? (dwRows.find(r => r.date === SELECTED_DATE) || null)
-              : (dwRows.length ? dwRows[dwRows.length - 1] : null);
+            const dwRows = getStaffActiveRows(DATA.teamDaywise[s.name] || []);
+            const dayRow = dwRows.length ? dwRows[dwRows.length - 1] : null;
             const rDaySale = dayRow ? dayRow.sale : s.daySale;
             const rDayQty = dayRow ? dayRow.qty : 0;
             const rDayFw = dayRow ? dayRow.fw : 0;
@@ -2385,14 +2459,14 @@
             const wtdTgt = last7.reduce((a, b) => a + (b.target || 0), 0);
             const wtdAch = wtdTgt > 0 ? Math.round((wtdSale / wtdTgt) * 1000) / 10 : null;
 
-            return `<div class="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm space-y-3">
+            return `<div onclick="openStaffDetailModal('${s.name.replace(/'/g, "\\'")}')" class="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm space-y-3 cursor-pointer hover:border-indigo-400 dark:hover:border-indigo-500 active:scale-[0.99] transition">
               <div class="flex items-center gap-3.5">
                 ${avatarHTML(s.name, 'w-20 h-20')}
                 <div class="flex-1 min-w-0">
                   <div class="flex justify-between items-center gap-2">
                     <div class="font-bold text-base truncate">#${i+1} ${s.name}</div>
                     <div class="flex items-center gap-2 shrink-0">
-                      <button onclick="shareStaffWhatsApp('${s.name.replace(/'/g, "\'")}')" class="px-2.5 py-1 text-[10px] font-semibold rounded-md bg-emerald-600 text-white hover:bg-emerald-700">WA</button>
+                      <button onclick="event.stopPropagation(); shareStaffWhatsApp('${s.name.replace(/'/g, "\\'")}')" class="px-2.5 py-1 text-[10px] font-semibold rounded-md bg-emerald-600 text-white hover:bg-emerald-700">WA</button>
                       <span class="text-xs font-bold ${s.ach>=100?'text-emerald-600':s.ach>=70?'text-amber-500':'text-rose-500'}">${s.ach}% Ach</span>
                     </div>
                   </div>
@@ -2421,7 +2495,7 @@
                 </div>
                 <div class="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/50 p-2.5 space-y-1">
                   <div class="font-bold text-indigo-700 dark:text-indigo-300 flex justify-between">
-                    <span>Week Till Date (7d)</span>
+                    <span>Week Till Date (${last7.length}d)</span>
                     <span>${hasVal(wtdAch) ? wtdAch+'%' : ''}</span>
                   </div>
                   <div class="grid grid-cols-2 gap-x-2 gap-y-0.5">
@@ -2450,6 +2524,7 @@
                 <div><span class="text-slate-400 block text-[9px]">UPT</span><b>${fmtNum(s.upt,2)}</b></div>
                 <div><span class="text-slate-400 block text-[9px]">Share</span><b>${fmtPct(s.share,1)}</b></div>
               </div>
+              <div class="text-center text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 pt-0.5">Tap for Day-Wise & Week-Wise breakdown →</div>
             </div>`;
           }).join('') : `<div class="bg-white dark:bg-slate-800 rounded-xl p-6 text-center text-xs text-slate-400 border border-dashed border-slate-300 dark:border-slate-700">Upload your Excel workbook to see team cards.</div>`}
         </div>`;
