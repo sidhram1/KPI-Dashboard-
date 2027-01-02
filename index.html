@@ -122,7 +122,7 @@
     main#content { scroll-padding-bottom: calc(116px + env(safe-area-inset-bottom)); }
   </style>
 </head>
-<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200 min-h-screen">
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen">
 
   <!-- Desktop Top Bar -->
   <div class="hidden md:flex items-center justify-between max-w-6xl mx-auto px-4 py-3">
@@ -154,7 +154,7 @@
       <div class="min-w-0 pr-2 flex items-center gap-2.5 flex-1">
         <div class="min-w-0">
           <h1 class="font-bold text-sm leading-tight truncate">Lakeshore Mall Hyderabad</h1>
-          <p id="hdrDate" class="text-xs text-indigo-200 truncate">No sheet loaded · v35</p>
+          <p id="hdrDate" class="text-xs text-indigo-200 truncate flex items-center gap-1.5"><span id="hdrLiveDot" class="inline-block w-2 h-2 rounded-full bg-slate-400 shrink-0"></span><span id="hdrDateText" class="truncate">No sheet loaded · v36</span></p>
         </div>
         <div class="ml-auto mr-1 flex items-center gap-1.5 shrink-0">
           <select id="monthSelector" onchange="selectMonth(this.value)" class="hidden px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold border border-white/25 outline-none cursor-pointer shrink-0">
@@ -266,7 +266,7 @@
   </div>
 
   <!-- Fixed Bottom Nav -->
-  <nav class="fixed bottom-0 left-0 right-0 z-40 safe-bottom bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 text-[11px] font-medium md:max-w-6xl md:mx-auto">
+  <nav style="position:fixed;bottom:0;left:0;right:0;transform:translate3d(0,0,0);-webkit-transform:translate3d(0,0,0);will-change:transform;" class="z-40 safe-bottom bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 text-[11px] font-medium md:max-w-6xl md:mx-auto shadow-[0_-2px_10px_rgba(0,0,0,0.06)]">
     <button onclick="switchTab('dashboard')" data-tab="dashboard" class="tab-btn pt-2 pb-1 flex flex-col items-center gap-1 text-indigo-600 dark:text-indigo-400 font-bold">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
       <span>Dashboard</span>
@@ -585,14 +585,20 @@
       const hdrEl = document.getElementById('hdrDate');
       const statusEl = document.getElementById('syncStatusText');
       const clearBtn = document.getElementById('btnClearMob');
+      const dotEl = document.getElementById('hdrLiveDot');
+      const txtEl = document.getElementById('hdrDateText');
       if (DATA.hasData && LAST_AUDIT.source) {
-        if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v35`;
+        if (dotEl) dotEl.className = 'inline-block w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+        if (txtEl) txtEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v36`;
+        else if (hdrEl) hdrEl.textContent = `${DATA.reportDate || 'Loaded'} · Day ${DATA.dayOfMonth || '—'} · v36`;
         const todayStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
         const isStale = LAST_AUDIT.date && LAST_AUDIT.date !== todayStr;
         if (statusEl) statusEl.innerHTML = `${isStale ? '<span class="px-1.5 py-0.5 mr-1 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 font-bold text-[9px]">CACHED</span>' : ''}<b>${LAST_AUDIT.source}</b> · ${LAST_AUDIT.time}`;
         if (clearBtn) clearBtn.classList.remove('hidden');
       } else {
-        if (hdrEl) hdrEl.textContent = `No sheet loaded · v35`;
+        if (dotEl) dotEl.className = 'inline-block w-2 h-2 rounded-full bg-slate-400 shrink-0';
+        if (txtEl) txtEl.textContent = `No sheet loaded · v36`;
+        else if (hdrEl) hdrEl.textContent = `No sheet loaded · v36`;
         if (statusEl) statusEl.innerHTML = `Empty mode · Tap <b>⋮ Menu</b> to upload Excel`;
         if (clearBtn) clearBtn.classList.add('hidden');
       }
@@ -2136,13 +2142,6 @@
       const reportDayLabel = DATA.reportDate || (latestLog ? `${latestLog.date} (${latestLog.day})` : 'No report date');
 
       return `
-        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 text-xs">
-          <div class="flex items-center gap-1.5 min-w-0">
-            <span class="w-2 h-2 rounded-full ${DATA.hasData ? 'bg-emerald-500' : 'bg-slate-400'} shrink-0"></span>
-            <span class="font-semibold text-indigo-900 dark:text-indigo-200 truncate">Report Day: ${reportDayLabel}</span>
-          </div>
-          <span class="text-[11px] font-medium text-indigo-600 dark:text-indigo-300 shrink-0 ml-2">${DATA.dayOfMonth ? 'Day ' + DATA.dayOfMonth : ''}${hasVal(DATA.daysLeft) && DATA.daysLeft > 0 ? ' · ' + DATA.daysLeft + 'd left' : ''}</span>
-        </div>
         <div class="grid grid-cols-2 gap-2">
           ${card('MTD Sales', fmtINR(k.mtdSales), DATA.hasData ? `Target ${fmtL(k.monthTarget)} · ${mtdPct}` : 'Target —', 'text-indigo-600 dark:text-indigo-400')}
           ${card('Trending Month-End', fmtINR(k.trending), DATA.hasData ? `${trendPct} of target` : 'Projection —')}
